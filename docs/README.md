@@ -19,7 +19,7 @@ docs/
 | [WORKFLOW.md](00_process/WORKFLOW.md) | Parallel-work rules, session checklists | shared |
 | [WORKSTREAMS.md](00_process/WORKSTREAMS.md) | Streams: zones, owner, status, latest handoff | shared |
 | [HANDOFF_TEMPLATE.md](00_process/HANDOFF_TEMPLATE.md) | Handoff template | shared |
-| [handoffs/](00_process/handoffs/) | Session handoffs | all |
+| [handoffs/](00_process/handoffs/) | Session handoffs (local only, gitignored) | all |
 | [DECISIONS.md](00_process/DECISIONS.md) | Decision log (D-xxx), index on top | user accepts |
 | [GLOSSARY.md](00_process/GLOSSARY.md) | Terms | all |
 | **01_product** | | |

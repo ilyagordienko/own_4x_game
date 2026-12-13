@@ -29,3 +29,7 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+
+# Handoffs are local-only (owner's machine), not published
+docs/00_process/handoffs/*
+!docs/00_process/handoffs/README.md

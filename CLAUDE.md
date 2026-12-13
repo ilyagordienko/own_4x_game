@@ -24,7 +24,7 @@ Requirements: [docs/01_product/REQUIREMENTS.md](docs/01_product/REQUIREMENTS.md)
 **Reference only — search, don't read at start:** `STACK_ANALYSIS.md`, comparison parts of `CLIENT.md` / `SERIALIZATION.md`, `BACKGROUND.md`, old handoffs.
 
 ## End of session
-Handoff (≤ ~40 lines) per [HANDOFF_TEMPLATE.md](docs/00_process/HANDOFF_TEMPLATE.md) + update your WORKSTREAMS row. Full rules: [WORKFLOW.md](docs/00_process/WORKFLOW.md) (read when writing the handoff or when unsure).
+Handoff (≤ ~40 lines) per [HANDOFF_TEMPLATE.md](docs/00_process/HANDOFF_TEMPLATE.md) + update your WORKSTREAMS row. Handoffs are **local only** (gitignored) — never commit them. Full rules: [WORKFLOW.md](docs/00_process/WORKFLOW.md) (read when writing the handoff or when unsure).
 
 ## Hard rules
 - Stay in your stream's zone; touch others' files only for small fixes, noted in the handoff.

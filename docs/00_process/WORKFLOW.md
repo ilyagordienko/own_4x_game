@@ -12,7 +12,7 @@ The project is built in parallel by several Claude chats/sessions and the user b
 See `CLAUDE.md`: your WORKSTREAMS row → latest handoff → your stream's files → DECISIONS index. Then mark yourself in WORKSTREAMS.
 
 ## 3. End of session
-1. Handoff per [HANDOFF_TEMPLATE.md](HANDOFF_TEMPLATE.md) → `handoffs/YYYY-MM-DD_<stream>_<topic>.md`, **≤ ~40 lines**.
+1. Handoff per [HANDOFF_TEMPLATE.md](HANDOFF_TEMPLATE.md) → `handoffs/YYYY-MM-DD_<stream>_<topic>.md`, **≤ ~40 lines**. Handoffs are **local only** (gitignored): never `git add -f` them.
 2. Update your zone's docs (mechanic → GAME_DESIGN, number → BALANCE, decision → DECISIONS).
 3. WORKSTREAMS: one-line status, link to the handoff, clear "Owner now".
 4. If shared things changed (protocol, state format, requirements, folder layout) — say so under "Breaking changes".
