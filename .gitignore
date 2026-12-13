@@ -1,0 +1,31 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+
+# Профилирование и замеры (большие локальные файлы)
+*.tracy
+/benches/results/
+
+# Дампы десинков, сейвы и логи с локальных партий
+/dumps/
+/saves/
+*.log
+
+# Секреты и локальные настройки — никогда не в публичный репозиторий
+.env
+.env.*
+*.key
+*.pem
+.claude/settings.local.json
+
+# Исходники скачанных ассетов (большие архивы; ссылка на источник — в docs/04_art/ASSETS.md)
+/assets/_sources/
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
