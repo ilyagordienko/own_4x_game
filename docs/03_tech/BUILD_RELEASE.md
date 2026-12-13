@@ -2,6 +2,8 @@
 
 > **Владелец:** infra · **Статус:** шаблон · **Обновлено:** 2026-12-13
 
+Репозиторий: https://github.com/ilyagordienko/own_4x_game (публичный, D-009).
+
 ## Сборка
 - `cargo build --release`; профиль `release` с `lto = "thin"`.
 - Для быстрой итерации в dev: `opt-level = 1` для своего кода, `3` для зависимостей; динамическая линковка Bevy (`bevy/dynamic_linking`) только в dev.
