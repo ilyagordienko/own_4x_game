@@ -1,30 +1,30 @@
-# Предыстория: почему своя игра
+# Background: why our own game
 
-> **Владелец:** product · **Статус:** актуально · **Обновлено:** 2026-12-13
-> Перенесено из `C:\dev\civ5_netcode\NOTES.md` (раздел «Путь B»).
+> **Owner:** product · **Status:** current · **Updated:** 2026-12-13 · **Reference — don't read at session start.**
+> Moved from `C:\dev\civ5_netcode\NOTES.md` ("Path B").
 
-Компания из 6 человек играет в Civ 5 по сети, и мультиплеер там плохой. Параллельно идёт «Путь A»: форк DLL Civ 5 (Tournament Mod) в `C:\dev\civ5_netcode`. Этот проект — «Путь B»: своя игра, где неткод правильный с самого начала.
+A group of 6 friends plays Civ 5 online, and its multiplayer is bad. "Path A" — a fork of the Civ 5 game DLL (Tournament Mod) — lives in `C:\dev\civ5_netcode`. This project is "Path B": our own game with correct netcode from the start.
 
-## Варианты, которые рассматривались
+## Options considered
 
-| Вариант | Реально? | Что даёт |
+| Option | Feasible? | What it gives |
 |---|---|---|
-| Переписать Civ 5 на Rust | ❌ | Движок и сеть закрыты; к тому же это был бы клон конкретной игры |
-| Форк игровой DLL Civ 5 | ✅ | Чинит десинки и тормоза ходов ИИ в самой Civ 5 (Путь A) |
-| **Своя оригинальная 4X на Rust** | ✅ (долго) | Правильный неткод с нуля, но свой контент |
-| Доработать open-source аналог | ✅ | Unciv (Kotlin), Freeciv / Freeciv21 (C/C++) |
+| Rewrite Civ 5 in Rust | ❌ | Engine and networking are closed; it would also be a clone of a specific game |
+| Fork the Civ 5 game DLL | ✅ | Fixes desyncs and slow AI turns in Civ 5 itself (Path A) |
+| **Own original 4X in Rust** | ✅ (long) | Correct netcode from scratch, but our own content |
+| Improve an open-source alternative | ✅ | Unciv (Kotlin), Freeciv / Freeciv21 (C/C++) |
 
-Rust сам по себе неткод не чинит: проблема в архитектуре синхронизации, а не в языке.
+Rust alone doesn't fix netcode: the problem is synchronization architecture, not the language.
 
-## Уроки мультиплеера Civ 5 (антипример → [REQUIREMENTS.md](REQUIREMENTS.md))
-- Все клиенты считают одну симуляцию и сверяют состояние → любой недетерминизм = **десинк**.
-- Источники десинков: float-математика, неинициализированные переменные, порядок обхода контейнеров, ИИ/UI-скрипты, влияющие на геймплей.
-- Ходы ИИ обрабатываются последовательно → все ждут самого медленного.
-- Переподключение слабое — часто нужен полный перезапуск партии.
+## Lessons from Civ 5 multiplayer (anti-example → [REQUIREMENTS.md](REQUIREMENTS.md))
+- All clients run one simulation and compare state → any nondeterminism = **desync**.
+- Desync sources: float math, uninitialized variables, container iteration order, AI/UI scripts affecting gameplay.
+- AI turns run sequentially → everyone waits for the slowest.
+- Weak reconnect — often the whole match has to be restarted.
 
-## Граница «своё / чужое»
+## Line between "ours" and "someone else's"
 **4X** = eXplore, eXpand, eXploit, eXterminate (Civ, Stellaris, Endless Legend, Humankind, Old World).
-Общие жанровые идеи (гексы, города, исследования, пошаговость) — можно. Цивилизации, техи, юниты, баланс и интерфейс конкретной игры один в один — нельзя. Сеттинг, фракции, ресурсы, дерево развития, условия победы и UI — свои. Ассеты — см. [ASSETS.md](../04_art/ASSETS.md).
+Genre ideas (hexes, cities, research, turn-based play) are fine. Civilizations, techs, units, balance and UI of a specific game copied one-to-one are not. Setting, factions, resources, progression tree, victory conditions and UI are ours. Assets: [ASSETS.md](../04_art/ASSETS.md).
 
-## Оценка
-Играбельный прототип — недели; уровень контента как у Civ 5 — очень долго. Реалистичный объём MVP — в [CONCEPT.md](CONCEPT.md) и [ROADMAP.md](ROADMAP.md).
+## Estimate
+Playable prototype — weeks; Civ 5-level content — very long. Realistic MVP scope: [CONCEPT.md](CONCEPT.md), [ROADMAP.md](ROADMAP.md).

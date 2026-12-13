@@ -1,93 +1,93 @@
-# Главные требования
+# Core requirements
 
-> **Владелец:** пользователь · **Статус:** принято v0.2 (D-010) · **Обновлено:** 2026-12-13
-> Каждое требование имеет ID — ссылайтесь на него в задачах, коммитах, хендоффах (`REQ-NET-03`).
-> Числа — **стартовые цели**; уточняются после бенчмарков M1 (см. [ROADMAP.md](ROADMAP.md)). Меняет числа только владелец; изменение → запись в [DECISIONS.md](../00_process/DECISIONS.md).
+> **Owner:** user · **Status:** accepted v0.2 (D-010) · **Updated:** 2026-12-13
+> Every requirement has an ID — cite it in tasks, commits, handoffs (`REQ-NET-03`). **Agents: read only your section** (map in CLAUDE.md).
+> Numbers are **starting targets**, refined after M1 benchmarks ([ROADMAP.md](ROADMAP.md)). Only the owner changes them; a change → entry in [DECISIONS.md](../00_process/DECISIONS.md).
 
-## Приоритеты (в порядке важности)
-1. **Неткод без десинков и зависаний** — то, ради чего проект затевался (Civ 5 — антипример).
-2. **Быстродействие** — ходы не ждут, клиент не тормозит.
-3. **Работает на слабом ПК и плохом интернете.**
-4. Всё остальное (контент, красота) — после.
+## Priorities (in order)
+1. **Netcode without desyncs or hangs** — the reason the project exists (Civ 5 is the anti-example).
+2. **Performance** — turns don't wait, the client doesn't stutter.
+3. **Runs on weak laptops and bad internet.**
+4. Everything else (content, looks) comes after.
 
-Если фича конфликтует с 1–3 — режется или упрощается фича, а не требования.
+If a feature conflicts with 1–3, the feature is cut or simplified, not the requirement.
 
 ---
 
-## REQ-NET · Сеть и мультиплеер
+## REQ-NET · Networking and multiplayer
 
-| ID | Требование | Цель | Как проверяем |
+| ID | Requirement | Target | How we check |
 |---|---|---|---|
-| REQ-NET-01 | Десинки невозможны «молча» | Расхождение обнаруживается **в том же ходу** по хэшу | Тест двойного прогона, хэш каждый ход |
-| REQ-NET-02 | Десинк чинится без перезапуска партии | Авто-восстановление по снапшоту ≤ 10 с | Тест с искусственно испорченным состоянием |
-| REQ-NET-03 | Реконнект после обрыва | Вернуться в партию ≤ 15 с после восстановления связи, без перезапуска у остальных | Тест: выдернуть сеть на 60 с |
-| REQ-NET-04 | Плохой интернет не ломает игру | Играбельно при RTT 500 мс, потерях 5%, канале 256 кбит/с | Эмуляция (`clumsy`) в CI/ручном тесте |
-| REQ-NET-05 | Мало трафика | Команды хода ≤ 4 КБ на игрока; снапшот для реконнекта ≤ 1 МБ (сжатый) | Счётчики в логах сервера |
-| REQ-NET-06 | Один медленный игрок не вешает остальных | Таймер хода; AFK/отвалившийся → ход пропускается или берёт ИИ | Тест с «замёрзшим» клиентом |
-| REQ-NET-07 | Без проброса портов | Подключение через VPN-оверлей (ZeroTier/Tailscale) на старте; позже — relay | Ручной тест у 6 игроков |
-| REQ-NET-08 | Несовместимые версии не встречаются в партии | Проверка версии протокола + хэша данных при подключении | Тест рукопожатия |
-| REQ-NET-09 | Ничего не завязано на Steam | Свой транспорт, свой хост | — |
+| REQ-NET-01 | No silent desyncs | Divergence detected **in the same turn** via hash | Double-run test, hash every turn |
+| REQ-NET-02 | Desync recovers without restarting the match | Auto-recovery from snapshot ≤ 10 s | Test with deliberately corrupted state |
+| REQ-NET-03 | Reconnect after a drop | Back in the match ≤ 15 s after the connection returns, others don't restart | Test: pull the network for 60 s |
+| REQ-NET-04 | Bad internet doesn't break the game | Playable at 500 ms RTT, 5% loss, 256 kbit/s | Emulation (`clumsy`) in CI/manual test |
+| REQ-NET-05 | Low traffic | Turn commands ≤ 4 KB per player; reconnect snapshot ≤ 1 MB (compressed) | Server log counters |
+| REQ-NET-06 | One slow player doesn't block others | Turn timer; AFK/disconnected → turn skipped (AI takeover later, D-008) | Test with a frozen client |
+| REQ-NET-07 | No port forwarding | Connect via VPN overlay (ZeroTier/Tailscale) at first; relay later | Manual test with 6 players |
+| REQ-NET-08 | Incompatible versions never meet in a match | Protocol version + data hash checked on connect | Handshake test |
+| REQ-NET-09 | Nothing tied to Steam | Own transport, own host | — |
 
-## REQ-PERF · Быстродействие
+## REQ-PERF · Performance
 
-| ID | Требование | Цель на мин. конфиге (REQ-HW) | Как проверяем |
+| ID | Requirement | Target on minimum spec (REQ-HW) | How we check |
 |---|---|---|---|
-| REQ-PERF-01 | Резолв хода (вся симуляция) | ≤ 100 мс на самой большой карте, 6 игроков, ход 300 | Бенчмарк `criterion` + Tracy |
-| REQ-PERF-02 | ИИ не заставляет ждать | ИИ считается **во время** хода людей; после «Готов» всех ожидание ≤ 1 с | Tracy-зоны |
-| REQ-PERF-03 | Плавный клиент | **Поддержка до 165 FPS** (экраны 144–165 Гц): на мин. конфиге ≥ 60 FPS цель, ≥ 30 минимум; на ноутбуке с дискретной графикой — 165 FPS при 1080p в сцене «поздняя игра» | Счётчик кадров, тест-сцена «поздняя игра» |
-| REQ-PERF-09 | Лимитер FPS | Выбор: 30 / 60 / 120 / 144 / 165 / без лимита + V-Sync; по умолчанию = частота экрана | Настройки клиента |
-| REQ-PERF-10 | Не жечь батарею | Когда на экране ничего не меняется (думаем над ходом) — отрисовка по событию/сниженная частота, а не 165 кадров впустую | Замер нагрузки CPU/GPU в простое |
-| REQ-PERF-04 | Нет фризов | Ни одного кадра > 100 мс в обычной игре (тяжёлое — в фоне/по частям) | Tracy, лог длинных кадров |
-| REQ-PERF-05 | Память | ≤ 1.5 ГБ RAM клиент, ≤ 512 МБ сервер | Диспетчер задач / метрики |
-| REQ-PERF-06 | Запуск и загрузка | Старт ≤ 10 с, загрузка сейва ≤ 3 с | Ручной замер |
-| REQ-PERF-07 | Поздняя игра не деградирует | Время хода на 300-м ходу ≤ 2× от 10-го | Бенчмарк на длинной партии ботов |
-| REQ-PERF-08 | Размер сборки | ≤ 300 МБ архив | CI |
+| REQ-PERF-01 | Turn resolution (whole simulation) | ≤ 100 ms on the largest map, 6 players, turn 300 | `criterion` benchmark + Tracy |
+| REQ-PERF-02 | AI never makes people wait | AI computes **during** the humans' turn; after everyone is Ready, wait ≤ 1 s | Tracy zones |
+| REQ-PERF-03 | Smooth client | **Up to 165 FPS supported** (144–165 Hz screens): minimum spec ≥ 60 FPS target, ≥ 30 floor; laptop with a discrete GPU — 165 FPS at 1080p in the "late game" scene | Frame counter, "late game" test scene |
+| REQ-PERF-04 | No hitches | No frame > 100 ms in normal play (heavy work in background/chunks) | Tracy, long-frame log |
+| REQ-PERF-05 | Memory | ≤ 1.5 GB RAM client, ≤ 512 MB server | Task Manager / metrics |
+| REQ-PERF-06 | Startup and loading | Start ≤ 10 s, load save ≤ 3 s | Manual timing |
+| REQ-PERF-07 | Late game doesn't degrade | Turn 300 time ≤ 2× turn 10 | Long bot-match benchmark |
+| REQ-PERF-08 | Build size | ≤ 300 MB archive | CI |
+| REQ-PERF-09 | FPS limiter | 30 / 60 / 120 / 144 / 165 / unlimited + V-Sync; default = screen refresh rate | Client settings |
+| REQ-PERF-10 | Don't drain the battery | When nothing on screen changes (thinking over a turn) — render on events / reduced rate, not 165 idle frames | CPU/GPU load at idle |
 
-## REQ-HW · Минимальное железо («картошка»)
+## REQ-HW · Minimum hardware ("potato")
 
-| ID | Требование | Цель |
+| ID | Requirement | Target |
 |---|---|---|
-| REQ-HW-01 | CPU | **Ноутбук 2015 года:** 2 ядра / 4 потока, мобильный (уровень Core i3-6100U, 15 Вт) |
-| REQ-HW-02 | GPU | Встроенная графика ноутбука 2015 года (Intel HD 520-класс) — **поддержку DX12/Vulkan проверить на реальном железе** (CLIENT.md, раздел 4) |
-| REQ-HW-03 | RAM | 4 ГБ всего в системе |
-| REQ-HW-04 | ОС | Windows 10/11 x64 — основная. **Linux — будущая альтернатива** (не в MVP; не закладывать Windows-only решений без нужды) |
-| REQ-HW-05 | Диск | HDD — загрузка всё равно укладывается в REQ-PERF-06 |
-| REQ-HW-06 | Настройки графики | Пресет «Картошка»: без теней/пост-эффектов, сниженное разрешение рендера, ограничение FPS |
+| REQ-HW-01 | CPU | **2015 laptop:** 2 cores / 4 threads, mobile (Core i3-6100U class, 15 W) |
+| REQ-HW-02 | GPU | Integrated graphics of a 2015 laptop (Intel HD 520 class) — **verify DX12/Vulkan on real hardware** (CLIENT.md §4) |
+| REQ-HW-03 | RAM | 4 GB total system |
+| REQ-HW-04 | OS | Windows 10/11 x64 — primary. **Linux — future alternative** (not MVP; avoid Windows-only choices without need) |
+| REQ-HW-05 | Disk | HDD — loading still meets REQ-PERF-06 |
+| REQ-HW-06 | Graphics settings | "Potato" preset: no shadows/post-processing, lower render resolution, FPS cap |
 
-Нужен **эталонный слабый ноутбук** с такими параметрами для регулярных замеров (ВМ не годится — нет реальной встроенной графики и троттлинга). _TODO: найти — у кого-то из компании или б/у._
+We need a **reference weak laptop** with these specs for regular measurements (a VM won't do — no real iGPU or throttling). _TODO: find one — someone in the group or used._
 
-## REQ-LAPTOP · Ноутбуки (у всех игроков — ноутбуки)
+## REQ-LAPTOP · Laptops (all players use laptops)
 
-| ID | Требование | Цель |
+| ID | Requirement | Target |
 |---|---|---|
-| REQ-LAPTOP-01 | Троттлинг | Бюджеты REQ-PERF выполняются **после 30 мин игры** (прогретый ноутбук), а не только на холодную |
-| REQ-LAPTOP-02 | Батарея | Работа от батареи без падения ниже REQ-PERF-03 минимума; простой между ходами — без нагрузки (REQ-PERF-10) |
-| REQ-LAPTOP-03 | Тачпад | Вся игра проходима тачпадом: без обязательной средней кнопки мыши; зум — жестом/клавишами; панорама — перетаскиванием/краем экрана/WASD |
-| REQ-LAPTOP-04 | Экраны | 1366×768 — минимум, 1080p — основное; масштаб UI для HiDPI (125–200%) |
-| REQ-LAPTOP-05 | Wi-Fi | Сеть по Wi-Fi с джиттером и потерями — покрыто REQ-NET-04 |
-| REQ-LAPTOP-06 | Сон/крышка | Закрыл крышку/ноутбук уснул → по возвращении реконнект по REQ-NET-03 без перезапуска партии |
+| REQ-LAPTOP-01 | Throttling | REQ-PERF budgets hold **after 30 min of play** (hot laptop), not just cold |
+| REQ-LAPTOP-02 | Battery | Playable on battery without dropping below the REQ-PERF-03 floor; idle between turns — no load (REQ-PERF-10) |
+| REQ-LAPTOP-03 | Touchpad | Whole game playable on a touchpad: no required middle mouse button; zoom by gesture/keys; pan by drag/screen edge/WASD |
+| REQ-LAPTOP-04 | Screens | 1366×768 minimum, 1080p primary; UI scaling for HiDPI (125–200%) |
+| REQ-LAPTOP-05 | Wi-Fi | Jitter and loss on Wi-Fi — covered by REQ-NET-04 |
+| REQ-LAPTOP-06 | Sleep/lid | Lid closed / laptop asleep → on return, reconnect per REQ-NET-03 without restarting the match |
 
-## REQ-DET · Детерминизм (технические следствия REQ-NET-01)
+## REQ-DET · Determinism (technical consequences of REQ-NET-01)
 
-| ID | Требование |
+| ID | Requirement |
 |---|---|
-| REQ-DET-01 | В симуляции нет float — только fixed-point и целые |
-| REQ-DET-02 | Стабильный порядок обхода (никаких рандомно-сидированных хэш-таблиц в состоянии) |
-| REQ-DET-03 | Весь RNG — сидированный, из состояния партии |
-| REQ-DET-04 | Параллельные вычисления сливаются в фиксированном порядке |
-| REQ-DET-05 | Одинаковый результат на Intel/AMD, Windows/Linux — проверяется кросс-машинным тестом |
+| REQ-DET-01 | No float in the simulation — fixed-point and integers only |
+| REQ-DET-02 | Stable iteration order (no randomly-seeded hash tables in state) |
+| REQ-DET-03 | All RNG seeded, taken from match state |
+| REQ-DET-04 | Parallel computations merged in a fixed order |
+| REQ-DET-05 | Identical results on Intel/AMD, Windows/Linux — checked by a cross-machine test |
 
-Подробности реализации — [ARCHITECTURE.md](../03_tech/ARCHITECTURE.md), [NETCODE.md](../03_tech/NETCODE.md).
+Implementation details: [ARCHITECTURE.md](../03_tech/ARCHITECTURE.md), [NETCODE.md](../03_tech/NETCODE.md).
 
-## REQ-OPT · Принципы оптимизации («жёсткая оптимизация»)
-- **Мерить, а не угадывать:** Tracy с первого дня; любая оптимизация — с замером до/после в PR или хендоффе.
-- **Бюджеты как тесты:** REQ-PERF-01/02/07 — автоматические бенчмарки, регресс > 10% = красный CI.
-- **Data-oriented:** плотные массивы (SoA), без лишних аллокаций в горячих циклах, без `Box<dyn>` в симуляции.
-- **Параллелизм там, где он не ломает детерминизм:** ИИ, поиск пути, генерация карты (`rayon`).
-- **Клиент рисует только видимое:** куллинг, батчинг/инстансинг гексов, атласы текстур.
-- **Сеть — только команды**, состояние целиком — лишь при реконнекте/десинке.
+## REQ-OPT · Optimization principles
+- **Measure, don't guess:** Tracy from day one; every optimization comes with before/after numbers in the PR or handoff.
+- **Budgets as tests:** REQ-PERF-01/02/07 are automated benchmarks; a regression > 10% fails CI.
+- **Data-oriented:** dense arrays (SoA), no needless allocations in hot loops, no `Box<dyn>` in the simulation.
+- **Parallelism where it doesn't break determinism:** AI, pathfinding, map generation (`rayon`).
+- **Client draws only what's visible:** culling, batching/instancing hexes, texture atlases.
+- **Network carries only commands**; full state only on reconnect/desync.
 
-## Вне требований (сознательно)
-- Браузерная/мобильная версия.
-- Матчмейкинг, рейтинг, античит сверх проверки хэшей.
-- Более 6 игроков.
+## Out of scope (deliberately)
+- Browser/mobile version.
+- Matchmaking, ranking, anti-cheat beyond hash checks.
+- More than 6 players.

@@ -1,10 +1,10 @@
-# Мир и тексты
+# World and texts
 
-> **Владелец:** design · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** design · **Status:** template · **Updated:** 2026-12-13
 
-Заполняется после выбора сеттинга (CONCEPT.md).
+Filled in once the setting is chosen (CONCEPT.md).
 
-## Мир
-## Фракции — история и характер
-## Названия (города, юниты, технологии)
-## Тексты в игре (события, подсказки)
+## World
+## Factions — history and character
+## Names (cities, units, techs)
+## In-game texts (events, tooltips)

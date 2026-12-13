@@ -1,24 +1,24 @@
 # own_4x_game
 
-Своя пошаговая 4X-стратегия для компании из 6 человек: приватно, без монетизации. Главное — **неткод без десинков**, **быстродействие**, работа на **слабых ПК и плохом интернете**.
+An original turn-based 4X strategy game for a group of 6 friends: private, no monetization. Priorities: **netcode without desyncs**, **performance**, running on **weak laptops and bad internet**.
 
-## ▶ Статус (2026-12-13)
-- Кода нет. Документация, процесс и публичный репозиторий заведены.
-- Стек принят: Rust; клиент Bevy 0.20 + bevy_egui; сеть renet; сериализация postcard (D-002…D-007) — [решения](docs/00_process/DECISIONS.md), [обоснование с метриками](docs/03_tech/STACK_ANALYSIS.md), [версии и API](docs/03_tech/DEPENDENCIES.md).
-- Требования v0.2 приняты: до 165 FPS, ноутбуки от 2015 года, плохой интернет — [REQUIREMENTS.md](docs/01_product/REQUIREMENTS.md).
-- Концепт (сеттинг, механики) **не придуман** — это следующий шаг.
+## Status (2026-12-13)
+- No code yet. Docs, process and public repo are set up.
+- Stack accepted: Rust; client Bevy 0.20 + bevy_egui; networking renet; serialization postcard (D-002…D-007) — [decisions](docs/00_process/DECISIONS.md), [rationale with metrics](docs/03_tech/STACK_ANALYSIS.md), [versions and APIs](docs/03_tech/DEPENDENCIES.md).
+- Requirements v0.2 accepted: up to 165 FPS, 2015+ laptops, bad internet — [REQUIREMENTS.md](docs/01_product/REQUIREMENTS.md).
+- Concept (setting, mechanics) **not designed yet** — next step.
 
-## С чего начать
-| Кто ты | Читай |
+## Where to start
+| You are | Read |
 |---|---|
-| Новый чат / человек | [docs/README.md](docs/README.md) → [WORKFLOW.md](docs/00_process/WORKFLOW.md) → свой поток в [WORKSTREAMS.md](docs/00_process/WORKSTREAMS.md) → последний хендофф |
-| Хочу понять, зачем всё это | [BACKGROUND.md](docs/01_product/BACKGROUND.md) |
-| Хочу знать, что важно | [REQUIREMENTS.md](docs/01_product/REQUIREMENTS.md) |
-| Хочу знать план | [ROADMAP.md](docs/01_product/ROADMAP.md) |
+| A new chat / agent | [CLAUDE.md](CLAUDE.md) — the slim startup path for your stream |
+| A person joining | [docs/README.md](docs/README.md) → [WORKFLOW.md](docs/00_process/WORKFLOW.md) |
+| Want the why | [BACKGROUND.md](docs/01_product/BACKGROUND.md) |
+| Want the plan | [ROADMAP.md](docs/01_product/ROADMAP.md) |
 
-## Следующие шаги
-1. **product/design:** концепт — сеттинг, ресурсы, 2 условия победы, длительность партии ([CONCEPT.md](docs/01_product/CONCEPT.md)).
-2. **core:** Cargo workspace, гекс-карта из сида, fixed-point, хэш состояния, тест «две симуляции → один хэш» (веха M1).
-3. **perf:** найти эталонный ноутбук 2015 года (REQ-HW) и прогнать на нём пустое Bevy-окно.
+## Next steps
+1. **product/design:** concept — setting, resources, 2 victory conditions, match length ([CONCEPT.md](docs/01_product/CONCEPT.md)).
+2. **core:** Cargo workspace, hex map from seed, fixed-point, state hash, "two simulations → one hash" test (M1).
+3. **perf:** find a reference 2015 laptop (REQ-HW) and run an empty Bevy window on it.
 
-Связанный проект: `C:\dev\civ5_netcode` — починка мультиплеера самой Civ 5 (Путь A).
+Related project (separate, not in this repo): fixing Civ 5's own multiplayer via its game DLL ("Path A").

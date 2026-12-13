@@ -1,56 +1,55 @@
-# Документация
+# Documentation
 
-Вход в проект — [../README.md](../README.md). Как работаем параллельно (чаты + руками) — [00_process/WORKFLOW.md](00_process/WORKFLOW.md).
+**Agents start at [../CLAUDE.md](../CLAUDE.md)** — it says which few files your stream reads. Don't read this whole catalog. Process rules: [00_process/WORKFLOW.md](00_process/WORKFLOW.md).
 
-## Структура
 ```
 docs/
-  00_process/    как работаем: правила, потоки, хендоффы, решения, глоссарий
-  01_product/    зачем и что: предыстория, требования, концепт, роадмап
-  02_design/     геймдизайн: механики, баланс, UI/UX, лор
-  03_tech/       техника: стек, архитектура, неткод, ИИ, тесты, сборка
-  04_art/        арт, звук, реестр ассетов и лицензий
-  05_playtests/  протоколы плейтестов
+  00_process/    how we work: rules, streams, handoffs, decisions, glossary
+  01_product/    why and what: background, requirements, concept, roadmap
+  02_design/     game design: mechanics, balance, UI/UX, lore
+  03_tech/       tech: stack, architecture, netcode, AI, tests, build
+  04_art/        art, audio, asset and license registry
+  05_playtests/  playtest reports
 ```
 
-## Каталог
-| Документ | О чём | Поток-владелец |
+## Catalog
+| Doc | About | Owner stream |
 |---|---|---|
 | **00_process** | | |
-| [WORKFLOW.md](00_process/WORKFLOW.md) | Правила параллельной работы, чеклисты начала и конца сессии | общий |
-| [WORKSTREAMS.md](00_process/WORKSTREAMS.md) | Потоки работ: зоны, кто ведёт, статус, последний хендофф | общий |
-| [HANDOFF_TEMPLATE.md](00_process/HANDOFF_TEMPLATE.md) | Шаблон хендоффа | общий |
-| [handoffs/](00_process/handoffs/) | Хендоффы сессий | все |
-| [DECISIONS.md](00_process/DECISIONS.md) | Журнал решений (D-xxx) | принимает пользователь |
-| [GLOSSARY.md](00_process/GLOSSARY.md) | Термины | все |
+| [WORKFLOW.md](00_process/WORKFLOW.md) | Parallel-work rules, session checklists | shared |
+| [WORKSTREAMS.md](00_process/WORKSTREAMS.md) | Streams: zones, owner, status, latest handoff | shared |
+| [HANDOFF_TEMPLATE.md](00_process/HANDOFF_TEMPLATE.md) | Handoff template | shared |
+| [handoffs/](00_process/handoffs/) | Session handoffs | all |
+| [DECISIONS.md](00_process/DECISIONS.md) | Decision log (D-xxx), index on top | user accepts |
+| [GLOSSARY.md](00_process/GLOSSARY.md) | Terms | all |
 | **01_product** | | |
-| [BACKGROUND.md](01_product/BACKGROUND.md) | Почему своя игра, уроки Civ 5 | product |
-| [REQUIREMENTS.md](01_product/REQUIREMENTS.md) | **Главные требования** (REQ-NET, REQ-PERF, REQ-HW, REQ-DET) | product |
-| [CONCEPT.md](01_product/CONCEPT.md) | Питч, сеттинг, фракции, победа | product |
-| [ROADMAP.md](01_product/ROADMAP.md) | Вехи M0–M5 | product |
+| [REQUIREMENTS.md](01_product/REQUIREMENTS.md) | **Core requirements** (REQ-NET/PERF/HW/LAPTOP/DET) | product |
+| [CONCEPT.md](01_product/CONCEPT.md) | Pitch, setting, factions, victory | product |
+| [ROADMAP.md](01_product/ROADMAP.md) | Milestones M0–M5 | product |
+| [BACKGROUND.md](01_product/BACKGROUND.md) | Why our own game, Civ 5 lessons — *reference* | product |
 | **02_design** | | |
-| [GAME_DESIGN.md](02_design/GAME_DESIGN.md) | Механики (правила) | design |
-| [BALANCE.md](02_design/BALANCE.md) | Числа, формулы, журнал баланса | design |
-| [UI_UX.md](02_design/UI_UX.md) | Экраны, подсказки, горячие клавиши | client |
-| [LORE.md](02_design/LORE.md) | Мир, названия, тексты | design |
+| [GAME_DESIGN.md](02_design/GAME_DESIGN.md) | Mechanics (rules) | design |
+| [BALANCE.md](02_design/BALANCE.md) | Numbers, formulas, balance log | design |
+| [UI_UX.md](02_design/UI_UX.md) | Screens, tooltips, hotkeys | client |
+| [LORE.md](02_design/LORE.md) | World, names, texts | design |
 | **03_tech** | | |
-| [STACK_ANALYSIS.md](03_tech/STACK_ANALYSIS.md) | Выбор языка и библиотек с метриками и источниками | общий |
-| [ARCHITECTURE.md](03_tech/ARCHITECTURE.md) | Крейты, модель, правила детерминизма | core |
-| [NETCODE.md](03_tech/NETCODE.md) | Протокол хода, хэши, десинк, реконнект | net |
-| [CLIENT.md](03_tech/CLIENT.md) | Что такое клиент, варианты на чистом Rust (Bevy, macroquad, Fyrox, своё), графика на слабых ПК | client |
-| [SERIALIZATION.md](03_tech/SERIALIZATION.md) | Форматы (postcard, bitcode, rkyv, RON) с бенчмарками, версии, хэш | core + net |
-| [DEPENDENCIES.md](03_tech/DEPENDENCIES.md) | **Версии крейтов, совместимость, изменения API Bevy — читать агентам перед кодом** | infra + все |
-| [AI.md](03_tech/AI.md) | Боты | ai |
-| [TESTING.md](03_tech/TESTING.md) | Тесты детерминизма, бенчмарки, профилирование | perf / core |
-| [BUILD_RELEASE.md](03_tech/BUILD_RELEASE.md) | Сборка, версии, раздача 6 игрокам | infra |
+| [DEPENDENCIES.md](03_tech/DEPENDENCIES.md) | **Crate versions, compatibility, Bevy API changes — read before any code** | infra + all |
+| [ARCHITECTURE.md](03_tech/ARCHITECTURE.md) | Crates, model, determinism rules | core |
+| [NETCODE.md](03_tech/NETCODE.md) | Turn protocol, hashes, desync, reconnect | net |
+| [CLIENT.md](03_tech/CLIENT.md) | Client role, Bevy choice, graphics on weak laptops (§1, §6 required; rest reference) | client |
+| [SERIALIZATION.md](03_tech/SERIALIZATION.md) | Formats, versioning, hash (§4–5 required; rest reference) | core + net |
+| [AI.md](03_tech/AI.md) | Bots | ai |
+| [TESTING.md](03_tech/TESTING.md) | Determinism tests, benchmarks, profiling | perf / core |
+| [BUILD_RELEASE.md](03_tech/BUILD_RELEASE.md) | Build, versions, distribution to 6 players | infra |
+| [STACK_ANALYSIS.md](03_tech/STACK_ANALYSIS.md) | Language/library choice with metrics — *reference* | shared |
 | **04_art** | | |
-| [ART_AUDIO.md](04_art/ART_AUDIO.md) | Визуальный стиль, звук | art |
-| [ASSETS.md](04_art/ASSETS.md) | Реестр ассетов и лицензий | art |
+| [ART_AUDIO.md](04_art/ART_AUDIO.md) | Visual style, audio | art |
+| [ASSETS.md](04_art/ASSETS.md) | Asset and license registry | art |
 | **05_playtests** | | |
-| [PLAYTESTS.md](05_playtests/PLAYTESTS.md) | Шаблон и протоколы плейтестов | playtest |
+| [PLAYTESTS.md](05_playtests/PLAYTESTS.md) | Playtest template and reports | playtest |
 
-## Куда писать
-- Решили что-то → [DECISIONS.md](00_process/DECISIONS.md)
-- Изменилась механика → [GAME_DESIGN.md](02_design/GAME_DESIGN.md), число → [BALANCE.md](02_design/BALANCE.md)
-- Добавили ассет → [ASSETS.md](04_art/ASSETS.md)
-- Закончили сессию → хендофф в [handoffs/](00_process/handoffs/) + [WORKSTREAMS.md](00_process/WORKSTREAMS.md)
+## Where to write
+- Decided something → [DECISIONS.md](00_process/DECISIONS.md)
+- Mechanic changed → [GAME_DESIGN.md](02_design/GAME_DESIGN.md); a number → [BALANCE.md](02_design/BALANCE.md)
+- Added an asset → [ASSETS.md](04_art/ASSETS.md)
+- Session over → handoff in [handoffs/](00_process/handoffs/) + [WORKSTREAMS.md](00_process/WORKSTREAMS.md)

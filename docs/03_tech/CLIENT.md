@@ -1,117 +1,97 @@
-# Клиент: что это и на чём делать
+# Client: what it is and what it's built on
 
-> **Владелец:** client · **Статус:** черновик (разбор вариантов) · **Обновлено:** 2026-12-13
-> Решение: D-003 в [DECISIONS.md](../00_process/DECISIONS.md). Метрики библиотек — [STACK_ANALYSIS.md](STACK_ANALYSIS.md), раздел 2. Требования — REQ-PERF-03…08, REQ-HW в [REQUIREMENTS.md](../01_product/REQUIREMENTS.md).
-> Факты о графических бэкендах сверены с документацией через Context7 2026-12-13 (wgpu, Bevy, miniquad/macroquad).
+> **Owner:** client · **Status:** decided (D-003, D-005) · **Updated:** 2026-12-13
+> Agents: read §1 and §6; §2–5 are reference (how the choice was made). Requirements: REQ-PERF-03…10, REQ-HW, REQ-LAPTOP. Library metrics: [STACK_ANALYSIS.md](STACK_ANALYSIS.md) §2. Graphics backend facts checked against docs via Context7 on 2026-12-13 (wgpu, Bevy, miniquad/macroquad).
 
-## 1. Что такое «клиент» у нас
+## 1. What "client" means here
 
-Программа на компьютере игрока. Она **не решает, что происходит в игре**, а только показывает и принимает приказы.
+The program on a player's laptop. It **doesn't decide what happens in the game** — it shows the state and takes orders.
 
 ```
-┌──────────────── клиент (у каждого из 6 игроков) ─────────────────┐
-│  ввод (мышь/клава) → Command ──► сеть ──► сервер                 │
+┌──────────────── client (on each of the 6 laptops) ──────────────┐
+│  input (mouse/touchpad/keys) → Command ──► network ──► server    │
 │                                                                   │
-│  core (та же библиотека, что на сервере):                         │
-│     GameState + все команды хода → resolve_turn → новый GameState │
-│     → хэш → отправить серверу для сверки                          │
+│  core (the same library as on the server):                        │
+│     GameState + all turn commands → resolve_turn → new GameState  │
+│     → hash → sent to the server for comparison                    │
 │                                                                   │
-│  рендер + UI: рисует GameState (карту, юнитов, панели)            │
+│  rendering + UI: draws GameState (map, units, panels)             │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
-Важно:
-- **Каждый клиент сам считает ход**, тем же кодом `core`, что и сервер (lockstep). По сети идут только приказы, поэтому трафика мало (REQ-NET-05).
-- Рендер и UI **только читают** `GameState`. Если клиентский код что-то меняет в состоянии в обход `Command`, это будущий десинк.
-- Поэтому «движок» нам нужен только для **отрисовки, UI, ввода, звука и окна**. Игровая логика от него не зависит и живёт в `crates/core` на чистом Rust.
+- **Every client computes the turn itself** with the same `core` code as the server (lockstep). Only orders travel over the network → little traffic (REQ-NET-05).
+- Rendering and UI **only read** `GameState`. Client code changing state outside `Command` = a future desync.
+- So the "engine" is only for **rendering, UI, input, audio and the window**. Game logic lives in `crates/core`, pure Rust, engine-free.
 
-## 2. Что клиенту нужно уметь (4X-специфика)
-| Задача | Насколько тяжело |
+## 2. What the client must do (4X specifics)
+| Task | Difficulty |
 |---|---|
-| Гекс-карта: тысячи тайлов, туман войны, границы, реки | средне: нужен батчинг/инстансинг (REQ-OPT) |
-| Юниты, города, иконки, анимации перемещения | легко |
-| **UI: десятки панелей, списки, подсказки, дерево развития** | **тяжело — основной объём работы** |
-| Камера: зум, панорама, мини-карта | легко |
-| Звук | легко |
-| Работа на встроенной графике (REQ-HW-02) | зависит от бэкенда (раздел 4) |
+| Hex map: thousands of tiles, fog of war, borders, rivers | medium: needs batching/instancing (REQ-OPT) |
+| Units, cities, icons, movement animations | easy |
+| **UI: dozens of panels, lists, tooltips, research tree** | **hard — most of the work** |
+| Camera: zoom, pan, minimap; touchpad-friendly (REQ-LAPTOP-03) | easy |
+| Audio | easy |
+| Running on 2015 laptop integrated graphics (REQ-HW-02) | depends on backend (§4) |
 
-## 3. Варианты на чистом Rust
+## 3. Pure-Rust options
 
-### A. Bevy + bevy_egui — **предлагается**
-- **Что это:** полноценный движок на ECS. Рендер через `wgpu`, свой UI `bevy_ui`, плюс `bevy_egui` для быстрых панелей.
-- **Метрики:** 50k звёзд; 9.85 млн загрузок, из них 2.5 млн за 90 дней; версия 0.20.1, примерно 4 ломающих релиза в год.
-- **Плюсы:**
-  - есть всё сразу: окно, ввод, ассеты с hot reload, аудио, 2D и 3D, камера;
-  - самое большое сообщество среди Rust-движков, много плагинов (`hexx` дружит с Bevy);
-  - ECS удобен для визуальных сущностей клиента: спрайты, анимации, выделение;
-  - через `WgpuSettings` можно выбрать графический бэкенд или вовсе отключить рендер (headless-тесты).
-- **Минусы:**
-  - API ломается каждый релиз → версию фиксируем и обновляемся раз в несколько месяцев отдельной задачей;
-  - тяжёлая сборка: долгая компиляция, крупный бинарник. Лечится отключением ненужных фич (3D, PBR и т.д.);
-  - `bevy_ui` для сложных панелей ещё сыроват, поэтому для «таблиц и списков» берём egui;
-  - требования к графике — раздел 4.
+### A. Bevy + bevy_egui — **chosen (D-003)**
+- Full ECS engine; renders via `wgpu`; own UI `bevy_ui` plus `bevy_egui` for quick panels.
+- Metrics: 50k stars; 9.85 M downloads (2.5 M in 90 days); 0.20.1, ~4 breaking releases a year.
+- Pros: everything at once (window, input, hot-reloaded assets, audio, 2D/3D, camera); largest Rust-engine community and plugins (`hexx` works with Bevy); ECS suits client-side visual entities; `WgpuSettings` selects the graphics backend or disables rendering (headless tests).
+- Cons: API breaks every release → pin, upgrade rarely as a separate task; heavy build (slow compile, big binary — trim unused features like 3D/PBR); `bevy_ui` still raw for complex panels → egui for tables and lists; graphics requirements in §4.
 
-### B. macroquad (+ miniquad)
-- **Что это:** простая библиотека в духе «один цикл `loop { draw; next_frame().await }`». Не движок: ECS, ассет-системы и редактора нет.
-- **Метрики:** 4.8k звёзд; 2.2 млн загрузок, из них 463k за 90 дней; 0.4.16, последний пуш 2026-08-18.
-- **Плюсы:**
-  - **самые низкие требования к графике:** на Windows работает через OpenGL 3 / 2.2 (README miniquad). Пойдёт на очень старых встроенных видеокартах;
-  - мало зависимостей. В документации: сборка после `cargo clean` занимает ~16 с на 6-летнем ноутбуке x230;
-  - автоматический батчинг 2D-геометрии, есть встроенный immediate-mode UI;
-  - намеренно избегает сложных Rust-концепций (lifetimes), поэтому быстро итерировать.
-- **Минусы:**
-  - встроенный UI примитивный, для 4X-интерфейса его не хватит, придётся надстраивать;
-  - меньше всего готового: камеру, ассеты, сцены пишем сами;
-  - развивается в основном одним автором, темп ниже.
+### B. macroquad (+ miniquad) — **fallback**
+- Simple library (`loop { draw; next_frame().await }`); no ECS, asset system or editor.
+- Metrics: 4.8k stars; 2.2 M downloads (463k in 90 days); 0.4.16, last push 2026-08-18.
+- Pros: **lowest graphics requirements** — on Windows uses OpenGL 3 / 2.2 (miniquad README); few dependencies (its docs: build after `cargo clean` ~16 s on a 6-year-old x230); automatic 2D batching; built-in immediate-mode UI; deliberately avoids lifetimes → fast iteration.
+- Cons: built-in UI too basic for a 4X; little ready-made (camera, assets, scenes are ours); mostly one maintainer.
 
 ### C. Fyrox
-- **Что это:** движок с визуальным редактором сцен, версия 1.0.
-- **Метрики:** 9.8k звёзд, но всего 81k загрузок и 8.4k за 90 дней. Активных пользователей мало.
-- **Плюсы:** редактор, стабильная версия 1.0, свой UI-фреймворк.
-- **Минусы:** ориентирован на 3D и сцены, для гекс-стратегии избыточен; маленькое сообщество, мало примеров. **Не рекомендую.**
+- Engine with a scene editor, version 1.0. Metrics: 9.8k stars but only 81k downloads (8.4k in 90 days).
+- 3D/scene oriented, overkill for a hex strategy; small community. **Not recommended.**
 
-### D. Своё: winit + wgpu + egui
-- **Что это:** окно (`winit`), графика (`wgpu`, 62 млн загрузок) и UI (`egui`, 36 млн) собираем сами.
-- **Плюсы:** полный контроль, минимальный бинарник, никаких ломающих обновлений движка.
-- **Минусы:** месяцы работы до первой картинки: рендер-цикл, батчинг спрайтов, шрифты, ввод, аудио, загрузка ассетов. Целесообразно, только если Bevy упрётся в REQ-PERF/REQ-HW.
+### D. Own: winit + wgpu + egui
+- Window (`winit`), graphics (`wgpu`, 62 M downloads), UI (`egui`, 36 M) assembled ourselves.
+- Full control, smallest binary, no engine upgrades — but months before the first picture (render loop, sprite batching, fonts, input, audio, asset loading). Only if Bevy can't meet REQ-PERF/REQ-HW.
 
-## 4. Графика на слабом ПК (REQ-HW-02) — важная деталь
+## 4. Graphics on weak laptops (REQ-HW-02)
+From wgpu and Bevy docs (checked 2026-12-13):
+- On Windows Bevy uses **DX12 or Vulkan** by default and picks the best available.
+- **OpenGL in a native Windows app** is supported by Bevy **only via ANGLE** (`gles` feature): wgpu creates GL contexts through EGL, which on Windows only ANGLE provides.
+- wgpu's DX12 backend works on Windows 10 and later.
 
-Документация wgpu и Bevy, сверено 2026-12-13:
-- На Windows Bevy по умолчанию использует **DX12 или Vulkan** и выбирает лучший доступный.
-- **OpenGL в нативном приложении на Windows** Bevy поддерживает **только через ANGLE** (фича `gles`). Причина: wgpu создаёт GL-контекст через EGL, а EGL на Windows даёт только ANGLE.
-- DX12-бэкенд wgpu работает на Windows 10 и новее.
+macroquad/miniquad on Windows: OpenGL 3 and 2.2, no DX12/Vulkan.
 
-macroquad/miniquad на Windows работает на OpenGL 3 и 2.2, без DX12 и Vulkan.
-
-| Видеокарта игрока | Bevy (wgpu) | macroquad |
+| Player's GPU | Bevy (wgpu) | macroquad |
 |---|---|---|
-| Встроенная Intel 6-го поколения+ (HD 520, наш REQ-HW-02), любая дискретная за последние ~10 лет | ✅ DX12/Vulkan | ✅ |
-| Очень старая встроенная графика без DX12/Vulkan-драйверов (примерно до 2015 г.) | ⚠ только через ANGLE, сложнее и не проверено | ✅ OpenGL 2.2/3 |
+| Intel 6th gen+ integrated (HD 520, our REQ-HW-02), any discrete GPU from the last ~10 years | ✅ DX12/Vulkan | ✅ |
+| Very old integrated graphics without DX12/Vulkan drivers (roughly pre-2015) | ⚠ only via ANGLE, harder, untested | ✅ OpenGL 2.2/3 |
 
-> Поддержка DX12/Vulkan конкретными старыми GPU — мои знания, не проверено по источникам. **Задача для потока perf:** прогнать пустое Bevy-приложение и macroquad на эталонном слабом ПК до того, как писать клиент.
+> DX12/Vulkan support on specific old GPUs is from my knowledge, not verified against sources. **perf task:** run an empty Bevy app and macroquad on the reference 2015 laptop before building the client (ROADMAP M1).
 
-**Вывод:** под заявленный минимум (REQ-HW-02) Bevy подходит. Если «картошка» у кого-то из шестерых окажется древнее, это аргумент за macroquad. Поэтому сначала **узнать, какое железо у компании**.
+Group's hardware: laptops, 2015 or newer (D-010) → Bevy fits, pending that check.
 
-## 5. Сравнение
+## 5. Comparison
 
-| | Bevy + egui | macroquad | Fyrox | Своё (wgpu) |
+| | Bevy + egui | macroquad | Fyrox | Own (wgpu) |
 |---|---|---|---|---|
-| Готовность «из коробки» | высокая | низкая | высокая | нулевая |
-| UI для 4X | хорошо (egui) | слабо | средне | хорошо (egui) |
-| Минимальное железо | DX12/Vulkan | OpenGL 2.2 | DX12/Vulkan (wgpu) | DX12/Vulkan |
-| Время компиляции | долгое | короткое | долгое | среднее |
-| Стабильность API | ломается ~4 раза в год | стабильно, но медленно развивается | 1.0 | своя |
-| Сообщество, примеры | большое | среднее | маленькое | — |
-| Работа ИИ-чатов (K7) | хорошо, но путаются версии API | хорошо | слабо | хорошо |
+| Out of the box | high | low | high | none |
+| UI for a 4X | good (egui) | weak | medium | good (egui) |
+| Minimum graphics | DX12/Vulkan | OpenGL 2.2 | DX12/Vulkan (wgpu) | DX12/Vulkan |
+| Compile time | long | short | long | medium |
+| API stability | breaks ~4×/year | stable but slow-moving | 1.0 | ours |
+| Community, examples | large | medium | small | — |
+| AI chats (K7) | good, but versions get mixed up (DEPENDENCIES.md) | good | weak | good |
 
-## 6. Рекомендация
-1. **Bevy + bevy_egui**, только 2D-фичи, версия зафиксирована в `Cargo.toml`.
-2. Гексы рисовать инстансингом или одним мешем на чанк, а не сущностью на каждый тайл. При картах в тысячи клеток это критично для REQ-PERF-03.
-3. Клиент держит **только визуальные** ECS-сущности. Истина — `GameState` из `core`, клиент синхронизирует визуал из него после каждого резолва.
-4. **Запасной путь — macroquad**, если замеры на слабом ПК не уложатся в REQ-PERF-03/REQ-HW. `core` при смене клиента не меняется.
+## 6. Recommendation (what to build)
+1. **Bevy 0.20 + bevy_egui**, 2D features only, version pinned (DEPENDENCIES.md).
+2. Draw hexes by instancing or one mesh per chunk, not an entity per tile — critical with thousands of tiles (REQ-PERF-03, up to 165 FPS).
+3. The client keeps **only visual** ECS entities. Truth is `GameState` from `core`; the client syncs visuals from it after each resolution.
+4. Render on events / reduced rate when idle (REQ-PERF-10, battery); FPS limiter (REQ-PERF-09).
+5. **Fallback: macroquad** if measurements on the reference laptop miss REQ-PERF-03/REQ-HW. `core` doesn't change.
 
-## 7. Открытые вопросы
-- ~~Какое железо у 6 игроков?~~ → ноутбуки, минимум 2015 год (D-010). Встроенная графика 2015 года (Skylake, HD 520) должна тянуть DX12/Vulkan → Bevy подходит, **но проверить на реальном ноутбуке** до начала клиента.
-- Реактивная отрисовка (REQ-PERF-10): как в Bevy 0.20 включить отрисовку по событию — сверить API на docs.rs.
-- 2D-гексы или 3D? (ART_AUDIO.md). Для картошки и для скорости разработки 2D проще.
+## 7. Open questions
+- Verify DX12/Vulkan on a real 2015 laptop (perf).
+- Reactive rendering in Bevy 0.20 (REQ-PERF-10): check the exact API on docs.rs.
+- 2D or 3D hexes? (ART_AUDIO.md). 2D is simpler for weak laptops and dev speed.

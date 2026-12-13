@@ -1,41 +1,36 @@
-# Неткод
+# Netcode
 
-> **Владелец:** net · **Статус:** черновик · **Обновлено:** 2026-12-13
+> **Owner:** net · **Status:** draft · **Updated:** 2026-12-13
 
-Цель: ни одного «молчаливого» десинка, реконнект без перезапуска партии. Уроки Civ 5 и требования — [BACKGROUND.md](../01_product/BACKGROUND.md), [REQUIREMENTS.md](../01_product/REQUIREMENTS.md) (REQ-NET).
+Goal: no silent desyncs, reconnect without restarting the match. Civ 5 lessons and requirements: [BACKGROUND.md](../01_product/BACKGROUND.md), [REQUIREMENTS.md](../01_product/REQUIREMENTS.md) (REQ-NET).
 
-## Топология
-- Авторитетный хост (`server`) — может быть запущен у одного из игроков или на VPS.
-- Транспорт: `renet` 2.x + `renet_netcode` (D-006); quinn — запасной. Для связности без проброса портов — ZeroTier/Tailscale на старте.
+## Topology (D-008)
+- Authoritative host (`server`) run by one of the players; no host migration in MVP.
+- Transport: `renet` 2.x + `renet_netcode` (D-006); quinn is the fallback. Connectivity without port forwarding: ZeroTier/Tailscale.
 
-## Протокол хода (одновременные ходы)
-1. Сервер: `TurnStart { turn, deadline }`.
-2. Клиенты собирают приказы локально, шлют `SubmitOrders { turn, commands }` (можно переотправлять до «Готов»).
-3. Все готовы или таймер → сервер фиксирует набор приказов, рассылает `TurnCommit { turn, all_commands }`.
-4. Каждый клиент и сервер выполняют `resolve_turn` → считают `state_hash`.
-5. Клиент шлёт `TurnHash { turn, hash }`. Несовпадение → десинк (см. ниже).
+## Turn protocol (simultaneous turns)
+1. Server: `TurnStart { turn, deadline }`.
+2. Clients collect orders locally and send `SubmitOrders { turn, commands }` (may resend until Ready).
+3. Everyone Ready or timer expires → server fixes the order set and broadcasts `TurnCommit { turn, all_commands }`. AFK/disconnected players skip the turn (D-008).
+4. Every client and the server run `resolve_turn` → compute `state_hash`.
+5. Client sends `TurnHash { turn, hash }`. Mismatch → desync (below).
 
-## Хэш состояния
-- Хэш от `postcard`-снапшота `GameState` (стабильный хэш, например `xxh3`/`blake3`).
-- Для диагностики: хэши подсистем (карта, города, юниты, игроки, RNG) — сразу видно, *что* разошлось.
+## State hash
+- Hash of the postcard snapshot of `GameState` (stable non-cryptographic hash, e.g. xxh3) — SERIALIZATION.md §5.
+- For diagnostics: per-subsystem hashes (map, cities, units, players, RNG) — shows *what* diverged.
 
-## Десинк
-- Клиент с неверным хэшем: дамп снапшота + команд в файл → получает снапшот с сервера → продолжает.
-- Дампы обеих сторон сравниваются утилитой из `tools/`.
+## Desync
+- Client with a wrong hash: dump snapshot + commands to a file → receive the snapshot from the server → continue (REQ-NET-02).
+- Both sides' dumps are compared by a tool in `tools/`.
 
-## Реконнект / подключение в середине
-- Снапшот последнего хода + команды текущего хода.
+## Reconnect / join mid-match
+- Snapshot of the last turn + the current turn's commands (REQ-NET-03, REQ-LAPTOP-06 after sleep).
 
-## Сохранения
-- Сохранение = снапшот + сид + версия данных; реплей = сид + все команды.
+## Saves
+- Save = snapshot + seed + data version; replay = seed + all commands.
 
-## Версионирование
-- В рукопожатии: версия протокола, хэш бинаря `core`, хэш данных баланса. Не совпало → понятная ошибка.
+## Versioning
+- Handshake carries protocol version, hash of the `core` binary, hash of balance data. Mismatch → clear error (REQ-NET-08).
 
-## Решено (D-008)
-- Хост — у одного из игроков, связность через ZeroTier/Tailscale; host migration в MVP нет.
-- Таймер хода есть (длительность — GAME_DESIGN.md); AFK/отвалившийся по таймеру пропускает ход; ИИ-замена — после появления ИИ.
-- Транспорт — renet 2.x + renet_netcode (D-006).
-
-## Открытые вопросы
-- Длительность таймера хода и поведение «все нажали Готов раньше».
+## Open questions
+- Turn timer length and behavior when everyone is Ready early (GAME_DESIGN.md).

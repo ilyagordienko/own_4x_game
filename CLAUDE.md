@@ -1,29 +1,46 @@
-# Инструкции для Claude в этом репозитории
+# Instructions for Claude in this repo
 
-Проект ведут **параллельно несколько чатов и пользователь**. Ты отвечаешь за один поток работ.
+An original turn-based 4X (Rust) for 6 friends. Built **in parallel by several chats and the user**; you own one workstream.
+The user writes in Russian; reply in English unless asked otherwise. **All docs are English.**
 
-## Обязательно
-1. В начале: [README.md](README.md) → [docs/00_process/WORKFLOW.md](docs/00_process/WORKFLOW.md) → свой поток в [WORKSTREAMS.md](docs/00_process/WORKSTREAMS.md) → последний хендофф по нему в `docs/00_process/handoffs/`. Если поток не ясен из запроса — спроси.
-2. Работай в зоне своего потока; чужие файлы — только мелкие правки с пометкой в хендоффе.
-3. В конце сессии (или когда пользователь говорит «закругляйся» / «хендофф») — хендофф по [HANDOFF_TEMPLATE.md](docs/00_process/HANDOFF_TEMPLATE.md) и обновление WORKSTREAMS.md.
-4. Крупные решения — в [DECISIONS.md](docs/00_process/DECISIONS.md) со статусом `предложено`; принимает пользователь.
+## Start of session — read only this
+1. Your stream's row in [docs/00_process/WORKSTREAMS.md](docs/00_process/WORKSTREAMS.md) and its **latest handoff** (`docs/00_process/handoffs/`). If the stream is unclear from the request, ask.
+2. The files for your stream (table below).
+3. The **index table** at the top of [DECISIONS.md](docs/00_process/DECISIONS.md) — open a full entry only if relevant.
 
-## Нерушимые требования (детали — [REQUIREMENTS.md](docs/01_product/REQUIREMENTS.md))
-- Симуляция (`crates/core`) детерминирована: без float, без рандомно-сидированных `HashMap`, RNG только из состояния, параллельные результаты — в фиксированном порядке.
-- Производительность меряется (Tracy, `criterion`), бюджеты REQ-PERF не нарушаются.
-- Целевое железо — слабый ПК (REQ-HW), сеть — плохая (REQ-NET-04).
-- Контент оригинальный; каждый сторонний ассет — в [ASSETS.md](docs/04_art/ASSETS.md) с лицензией.
+| Stream | Read at start | Requirements section |
+|---|---|---|
+| product | `docs/01_product/*` | all |
+| design | `docs/02_design/GAME_DESIGN.md`, `BALANCE.md` | — |
+| core | `docs/03_tech/ARCHITECTURE.md`, `SERIALIZATION.md` §4–5, `DEPENDENCIES.md` | REQ-DET, REQ-PERF |
+| net | `docs/03_tech/NETCODE.md`, `SERIALIZATION.md` §4–5, `DEPENDENCIES.md` | REQ-NET |
+| client | `docs/03_tech/CLIENT.md` §1, §6, `docs/02_design/UI_UX.md`, `DEPENDENCIES.md` | REQ-PERF, REQ-HW, REQ-LAPTOP |
+| ai | `docs/03_tech/AI.md`, `ARCHITECTURE.md` | REQ-PERF-02 |
+| perf | `docs/03_tech/TESTING.md` | REQ-PERF, REQ-HW, REQ-LAPTOP |
+| infra | `docs/03_tech/BUILD_RELEASE.md`, `DEPENDENCIES.md` | — |
+| art | `docs/04_art/*` | — |
 
-## Зависимости и API — перед любым кодом с библиотеками
-Читай [docs/03_tech/DEPENDENCIES.md](docs/03_tech/DEPENDENCIES.md). Кратко:
-- Версии фиксированы (Bevy **0.20.1**, bevy_egui 0.43.2, postcard 1.2.0, …). API бери из docs.rs **нашей версии** (`https://docs.rs/<crate>/<version>/`) или Context7 с `version`, а не по памяти.
-- В Bevy 0.20 нет `*Bundle` (используй required components) и нет `EventReader/EventWriter` для буферизованных событий (теперь `MessageReader/MessageWriter`).
-- `egui` отдельно не добавлять — только `use bevy_egui::egui;` (bevy_egui тянет egui 0.36, не последнюю 0.38).
-- `bincode` запрещён; Bevy в `core`/`net`/`server` запрещён.
-- Не обновляй версии попутно; новая зависимость — через DECISIONS.md.
-- «Готово» — только после `cargo check --workspace` без ошибок.
+Requirements: [docs/01_product/REQUIREMENTS.md](docs/01_product/REQUIREMENTS.md) — read only your section.
+**Reference only — search, don't read at start:** `STACK_ANALYSIS.md`, comparison parts of `CLIENT.md` / `SERIALIZATION.md`, `BACKGROUND.md`, old handoffs.
 
-## Стиль
-- Документы на русском, код и идентификаторы — на английском.
-- Ссылайся на ID: `REQ-…`, `D-…`.
-- Даты абсолютные.
+## End of session
+Handoff (≤ ~40 lines) per [HANDOFF_TEMPLATE.md](docs/00_process/HANDOFF_TEMPLATE.md) + update your WORKSTREAMS row. Full rules: [WORKFLOW.md](docs/00_process/WORKFLOW.md) (read when writing the handoff or when unsure).
+
+## Hard rules
+- Stay in your stream's zone; touch others' files only for small fixes, noted in the handoff.
+- Big decisions → DECISIONS.md as `proposed`; only the user sets `accepted`.
+- `crates/core` is deterministic: no float, no randomly-seeded `HashMap`, RNG only from game state, parallel results merged in fixed order.
+- Performance is measured (Tracy, `criterion`); REQ-PERF budgets hold. Target: 2015 laptops, bad internet, up to 165 FPS.
+- Original content only; every third-party asset goes in [ASSETS.md](docs/04_art/ASSETS.md) with its license. Repo is **public**: no secrets, personal data or host/VPN addresses.
+
+## Dependencies and APIs — before any library code
+See [DEPENDENCIES.md](docs/03_tech/DEPENDENCIES.md). In short:
+- Pinned versions (Bevy **0.20.1**, bevy_egui 0.43.2, postcard 1.2.0, …). Take APIs from docs.rs **for our version** (`https://docs.rs/<crate>/<version>/`) or Context7 with `version` — not from memory.
+- Bevy 0.20 has no `*Bundle` (use required components) and no `EventReader/EventWriter` for buffered events (now `MessageReader/MessageWriter`).
+- Never add `egui` directly — only `use bevy_egui::egui;` (bevy_egui pulls egui 0.36, not the latest 0.38).
+- `bincode` is banned; Bevy is banned in `core`/`net`/`server`.
+- No drive-by version bumps; new dependency → DECISIONS.md.
+- "Done" only after `cargo check --workspace` passes.
+
+## Style
+Docs and code in English. Reference IDs (`REQ-…`, `D-…`). Absolute dates.

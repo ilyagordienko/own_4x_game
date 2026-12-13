@@ -1,327 +1,251 @@
-# Анализ стека для своей 4X-игры
+# Stack analysis for our 4X
 
-> **Владелец:** общий · **Статус:** актуально на 2026-12-13 · **Обновлено:** 2026-12-13
+> **Owner:** shared · **Status:** current as of 2026-12-13 · **Updated:** 2026-12-13 · **Reference — search, don't read at session start.**
+> Decisions already taken from this: D-002…D-007 (DECISIONS.md).
 
-Дата сбора данных: **2026-12-13**. Цифры GitHub и crates.io сняты в этот день через их публичные API (`api.github.com/repos/...`, `crates.io/api/v1/crates/...`). Остальное — со ссылками на источник. Где данных найти не удалось, это сказано прямо.
+Data collected **2026-12-13**. GitHub and crates.io numbers were taken that day from their public APIs (`api.github.com/repos/...`, `/search/repositories`, `crates.io/api/v1/crates/...`, `/api/v1/summary`); everything else links to a source. Where no data was found, it says so.
 
-## 0. Критерии (из [REQUIREMENTS.md](../01_product/REQUIREMENTS.md))
+## 0. Criteria (from [REQUIREMENTS.md](../01_product/REQUIREMENTS.md))
 
-| # | Критерий | Вес | Почему |
+| # | Criterion | Weight | Why |
 |---|---|---|---|
-| K1 | Детерминизм симуляции (lockstep, хэши, реконнект) | высокий | Главная боль Civ 5 — десинки |
-| K2 | Объём и удобство UI (панели, подсказки, списки) | высокий | В 4X это основной объём работы клиента |
-| K3 | Скорость итерации | высокий | Хобби-проект, мало рук |
-| K4 | Производительность ходов ИИ / поиска пути | средний | Карта и 6 игроков, не RTS |
-| K5 | Зрелость и стабильность экосистемы | средний | Не хочется переписывать при каждом апдейте |
-| K6 | Простота раздачи сборки 6 людям | низкий | Приватная игра |
-| K7 | Качество работы ИИ-чатов с кодом | средний | Проект ведут несколько чатов Claude параллельно (00_process/WORKFLOW.md) |
+| K1 | Simulation determinism (lockstep, hashes, reconnect) | high | Civ 5's main pain is desyncs |
+| K2 | UI volume and convenience (panels, tooltips, lists) | high | Most of a 4X client's work |
+| K3 | Iteration speed | high | Hobby project, few hands |
+| K4 | Performance of AI turns / pathfinding | medium | Map and 6 players, not an RTS |
+| K5 | Ecosystem maturity and stability | medium | Don't want to rewrite on every update |
+| K6 | Easy distribution to 6 people | low | Private game |
+| K7 | How well AI chats work with the code | medium | Several Claude chats work in parallel (WORKFLOW.md) |
 
 ---
 
-## 1. Язык: C++ vs Rust vs Odin
+## 1. Language: C++ vs Rust vs Odin
 
-Сравниваются три кандидата: нативный код без GC, подходят для геймдева. Zig упомянут для масштаба, подробно не разбирается. Метрики GitHub, crates.io и vcpkg сняты через API 2026-12-13, остальное — со ссылками.
+Three candidates: native code, no GC, suited to games. Zig shown for scale only.
 
-### 1.1 Сводка
+### 1.1 Summary
 
 | | **C++** | **Rust** | **Odin** |
 |---|---|---|---|
-| Скорость выполнения | эталон | ≈ C++, разница 0–13% (1.2) | независимых замеров не найдено; бэкенд LLVM, как у clang и Rust (1.2) |
-| Скорость компиляции, синтетика, µs на функцию | clang++ 84 / g++ 461–548 | 184 | 105 (1.3) |
-| Hot reload | Live++ (платный), Live Coding в Unreal | subsecond — экспериментальный (1.3) | DLL-reload, шаблон сообщества (1.3) |
-| Неинициализированные переменные | UB | ошибка компиляции | обнуление по умолчанию |
-| Use-after-free, висячие указатели | возможны | исключены в safe-коде | возможны |
-| Гонки данных | возможны | исключены компилятором (Send/Sync) | возможны |
-| Данные о безопасности памяти | Android: доля memory-safety уязвимостей упала с 76% до <20% по мере перехода на Rust (1.4) | — | данных нет |
-| Публичных репозиториев на GitHub | 7 461 859 | 1 592 647 | 9 303 (1.5) |
-| Пакеты | нет единого менеджера; vcpkg: 2 938 портов; пользуются им 11% разработчиков (1.5) | crates.io: 407 642 крейта, 625.8 млрд загрузок | менеджера нет сознательно; `core` + `vendor` |
-| Стабильность | ISO-стандарт раз в 3 года, обратная совместимость | стабильный с 1.0 (2015), обратная совместимость в рамках editions | до 1.0; ежемесячные `dev-ГГГГ-ММ`, 100+ сборок (1.5) |
-| Выпущенные игры | большинство движков, включая Unreal (28% релизов Steam 2024, см. 2.2) | точных данных нет (см. 2.2) | ~19 страниц Steam в официальном списке, около 11 вышло (1.5) |
-| Качество помощи ИИ-чатов | высокое (много данных), но UB в сгенерированном коде проходит молча | хорошее; компилятор ловит ошибки агента | низкое: кода очень мало (1.6) |
-| Stack Overflow 2025, «admired» | — | 72%, первое место | не найдено в источниках |
+| Runtime speed | baseline | ≈ C++, 0–13% gap (1.2) | no independent benchmark found; LLVM backend like clang and Rust |
+| Compile speed, synthetic, µs/function | clang++ 84 / g++ 461–548 | 184 | 105 (1.3) |
+| Hot reload | Live++ (paid), Unreal Live Coding | subsecond — experimental (1.3) | DLL reload, community template (1.3) |
+| Uninitialized variables | UB | compile error | zeroed by default |
+| Use-after-free, dangling pointers | possible | impossible in safe code | possible |
+| Data races | possible | prevented by the compiler (Send/Sync) | possible |
+| Memory-safety data | Android: memory-safety share of vulns fell from 76% to <20% as code moved to Rust (1.4) | — | no data |
+| Public GitHub repos | 7,461,859 | 1,592,647 | 9,303 (1.5) |
+| Packages | no single manager; vcpkg 2,938 ports, used by 11% of devs (1.5) | crates.io: 407,642 crates, 625.8 bn downloads | no package manager by design; `core` + `vendor` |
+| Stability | ISO standard every 3 years, backward compatible | stable since 1.0 (2015), compatible within editions | pre-1.0; monthly `dev-YYYY-MM`, 100+ builds |
+| Shipped games | most engines incl. Unreal (28% of 2024 Steam releases, 2.2) | no exact data (2.2) | ~19 Steam pages on the official list, ~11 released (1.5) |
+| AI-chat code quality | high (lots of data), but UB in generated code passes silently | good; the compiler catches agent mistakes | low: very little public code (1.6) |
+| Stack Overflow 2025 "admired" | — | 72%, #1 | not found in sources |
 
-### 1.2 Скорость выполнения
+### 1.2 Runtime speed
 
-**C++ vs Rust** — [Benchmarks Game, Rust vs C++ g++](https://benchmarksgame-team.pages.debian.net/benchmarksgame/fastest/rust-gpp.html) (версия 25.03), лучшее время каждой стороны в секундах:
+**C++ vs Rust** — [Benchmarks Game, Rust vs C++ g++](https://benchmarksgame-team.pages.debian.net/benchmarksgame/fastest/rust-gpp.html) (v25.03), best time per side, seconds:
 
-| Тест | C++ g++ | Rust | Разница |
+| Test | C++ g++ | Rust | Gap |
 |---|---|---|---|
-| fannkuch-redux | 3.33 | 3.81 | C++ быстрее на ~13% |
-| n-body | 2.15 | 2.19 | ~2%, паритет |
-| spectral-norm | 0.72 | 0.72 | паритет |
-| mandelbrot | 0.89 | 0.95 | C++ быстрее на ~6% |
-| fasta | 0.78 | 0.78 | паритет |
+| fannkuch-redux | 3.33 | 3.81 | C++ ~13% faster |
+| n-body | 2.15 | 2.19 | ~2%, parity |
+| spectral-norm | 0.72 | 0.72 | parity |
+| mandelbrot | 0.89 | 0.95 | C++ ~6% faster |
+| fasta | 0.78 | 0.78 | parity |
 
-Другие оценки сходятся:
-- JetBrains, декабрь 2025: каждый язык выигрывает часть замеров, разница обычно меньше 10% ([блог JetBrains](https://blog.jetbrains.com/rust/2025/12/16/rust-vs-cpp-comparison-for-2026/)).
-- Академическое сравнение: Rust в целом наравне с C++, с небольшим отставанием ([arXiv 2209.09127](https://arxiv.org/pdf/2209.09127.pdf)).
+Others agree: JetBrains (Dec 2025) — each language wins some measures, gap usually < 10% ([JetBrains](https://blog.jetbrains.com/rust/2025/12/16/rust-vs-cpp-comparison-for-2026/)); academic comparison — Rust broadly on par with C++ ([arXiv 2209.09127](https://arxiv.org/pdf/2209.09127.pdf)).
 
-**Odin.** Его нет в Benchmarks Game, и независимых сравнений с C++ или Rust найти не удалось. Есть только [ветка на форуме Odin](https://forum.odin-lang.org/t/is-it-true-that-odin-cant-be-as-fast-as-zig-rust-because-all-llvm-optimizations-arent-possible/221) — мнения, без замеров. Odin компилируется через LLVM, так что класс скорости тот же. Но это ожидание, а не измерение.
+**Odin** isn't in the Benchmarks Game and no independent comparison was found — only a [forum thread](https://forum.odin-lang.org/t/is-it-true-that-odin-cant-be-as-fast-as-zig-rust-because-all-llvm-optimizations-arent-possible/221) with opinions. It compiles via LLVM, so the same class is expected, not measured.
 
-**Вывод:** по скорости выполнения выбирать не из чего. Для нас решают алгоритмы, параллелизм и раскладка данных (REQ-OPT), а не язык.
+**Conclusion:** runtime speed doesn't pick the language. Algorithms, parallelism and data layout (REQ-OPT) matter more.
 
-### 1.3 Скорость компиляции и итерации
+### 1.3 Compile and iteration speed
 
-**Синтетический бенчмарк компиляторов** — [nordlow/compiler-benchmark](https://github.com/nordlow/compiler-benchmark): AMD Ryzen AI 7 350, Arch Linux, 2026-09. Сгенерированный код, полная сборка, µs на функцию (меньше — лучше):
+[nordlow/compiler-benchmark](https://github.com/nordlow/compiler-benchmark) — AMD Ryzen AI 7 350, Arch Linux, 2026-09; generated code, full build, µs per function (lower is better):
 
-| Компилятор | Без шаблонов | С шаблонами/дженериками |
+| Compiler | Non-generic | Generic |
 |---|---|---|
 | C++ (clang++ 23.1.1) | 84 | 112 |
 | Odin (dev-2026-10) | 105 | 99 |
 | Rust (rustc 1.100 nightly) | 184 | 190 |
 | C++ (g++ 15.3 / 16.2) | 461 / 483 | 487 / 548 |
 
-Оговорки:
-- Синтетика не учитывает зависимости. В реальном Rust-проекте с Bevy основное время уходит на сотни крейтов и линковку.
-- В Benchmarks Game колонка «make» для маленьких программ: Rust ~10–13 с, g++ ~3–5 с.
-- Clang++ и Odin компилируют примерно вдвое быстрее Rust. g++ в этом тесте медленнее всех трёх.
+Caveats: synthetic code has no dependencies (in a real Bevy project, hundreds of crates and linking dominate). Benchmarks Game "make" column for small programs: Rust ~10–13 s, g++ ~3–5 s.
 
 **Hot reload:**
-- **C++:** Live++ (коммерческий) или Live Coding в Unreal. Зрелые решения.
-- **Rust:** `subsecond` от Dioxus (3.9 млн загрузок, версия 0.8.0-alpha) — по документации экспериментальный. Для Bevy есть флаг `bevy/hotpatching` и обёртки сообщества. Насколько это уже встроено в сам Bevy, источники расходятся ([subsecond](https://docs.rs/subsecond/0.7.10/src/subsecond/lib.rs.html), [bevy_hotpatching_experiments](https://docs.rs/crate/bevy_hotpatching_experiments/latest), [воркшоп EuroRust 2025](https://vleue.github.io/bevy_workshop-eurorust-2025/0-intro/hot-patching.html)).
-- **Odin:** перезагрузка DLL с кодом игры. Популярный шаблон [karl-zylinski/odin-raylib-hot-reload-game-template](https://github.com/karl-zylinski/odin-raylib-hot-reload-game-template) — 639 звёзд.
+- **C++:** Live++ (commercial), Unreal Live Coding — mature.
+- **Rust:** `subsecond` by Dioxus (3.9 M downloads, 0.8.0-alpha) — experimental per its docs; Bevy has a `bevy/hotpatching` flag and community wrappers; sources disagree on how built-in it is ([subsecond](https://docs.rs/subsecond/0.7.10/src/subsecond/lib.rs.html), [bevy_hotpatching_experiments](https://docs.rs/crate/bevy_hotpatching_experiments/latest), [EuroRust 2025 workshop](https://vleue.github.io/bevy_workshop-eurorust-2025/0-intro/hot-patching.html)).
+- **Odin:** game-code DLL reload; popular template [odin-raylib-hot-reload-game-template](https://github.com/karl-zylinski/odin-raylib-hot-reload-game-template) — 639 stars.
 
-**Вывод:** по итерации Odin ≥ C++ (clang) > Rust. Это главный минус Rust (см. LogLog в 2.3).
+**Conclusion:** iteration: Odin ≥ C++ (clang) > Rust. This is Rust's main cost (see LogLog in 2.3).
 
-### 1.4 Надёжность и детерминизм (K1)
+### 1.4 Reliability and determinism (K1)
 
-**Безопасность памяти — данные Google по Android:**
-- Доля memory-safety уязвимостей: ~76% в 2019 → 24% в 2024 ([SecurityWeek](https://www.securityweek.com/google-sees-drop-in-memory-safety-bugs-in-android-as-code-matures/amp/)) → меньше 20% в 2025.
-- Плотность таких уязвимостей в Rust-коде примерно в 1000 раз ниже, чем в C/C++ ([Google, 2025](https://blog.google/security/rust-in-android-move-fast-fix-things/)).
-- Это метрики самой Google, независимой проверки нет.
+**Memory safety — Google's Android data:** memory-safety share of vulnerabilities ~76% (2019) → 24% (2024) ([SecurityWeek](https://www.securityweek.com/google-sees-drop-in-memory-safety-bugs-in-android-as-code-matures/amp/)) → < 20% (2025); memory-safety vulnerability density in Rust code ~1000× lower than in C/C++ ([Google, 2025](https://blog.google/security/rust-in-android-move-fast-fix-things/)). Google's own metrics, not independently verified.
+For us, a memory bug in a lockstep simulation is a desync that surfaces on turn 200 for one player out of six.
 
-Для нас это важно не ради безопасности как таковой. Ошибка памяти в lockstep-симуляции — это десинк, который всплывает на 200-м ходу у одного игрока из шести.
-
-**Классы ошибок, ведущих к десинку:**
-
-| Источник десинка | C++ | Rust | Odin |
+| Desync source | C++ | Rust | Odin |
 |---|---|---|---|
-| Неинициализированная память | UB (так было в Civ 5) | не компилируется | обнулена |
-| Use-after-free, висячие ссылки | возможно | не компилируется (safe) | возможно |
-| Гонка данных в параллельном ИИ | возможно | не компилируется (Send/Sync) | возможно |
-| Выход за границы массива | UB без проверок | паника (проверка) | проверка по умолчанию, отключаемая |
-| Порядок обхода хэш-таблиц | не определён | не определён (рандомный сид) | не определён | 
-| Float и FMA-контракция | g++ по умолчанию `-ffp-contract=fast` в GNU-режиме: сливать ли умножение со сложением, может зависеть от инлайнинга ([GCC, 2026-10](https://gcc.gnu.org/pipermail/gcc/2026-October/249010.html), [разбор](https://kristerw.github.io/2021/11/09/fp-contract)); у clang — `on`, только внутри выражения ([LLVM](https://discourse.llvm.org/t/fp-contraction-fma-on-by-default/64975)) | явный `mul_add`; есть интринсик с недетерминированным слиянием ([docs](https://doc.rust-lang.org/nightly/core/intrinsics/fn.fmuladd.html)); поведение по умолчанию не проверено | не проверено |
+| Uninitialized memory | UB (as in Civ 5) | doesn't compile | zeroed |
+| Use-after-free, dangling refs | possible | doesn't compile (safe) | possible |
+| Data race in parallel AI | possible | doesn't compile (Send/Sync) | possible |
+| Out-of-bounds | UB without checks | panic (checked) | checked by default, can be disabled |
+| Hash table iteration order | unspecified | unspecified (random seed) | unspecified |
+| Float FMA contraction | g++ defaults to `-ffp-contract=fast` in GNU mode; fusion can depend on inlining ([GCC, 2026-10](https://gcc.gnu.org/pipermail/gcc/2026-October/249010.html), [write-up](https://kristerw.github.io/2021/11/09/fp-contract)); clang `on`, within one expression only ([LLVM](https://discourse.llvm.org/t/fp-contraction-fma-on-by-default/64975)) | explicit `mul_add`; an intrinsic with nondeterministic fusion exists ([docs](https://doc.rust-lang.org/nightly/core/intrinsics/fn.fmuladd.html)); default behavior not verified | not verified |
 
-У нас float в симуляции запрещён (REQ-DET-01), поэтому последняя строка касается только клиента. Хэш-таблицы во всех трёх языках требуют одной и той же дисциплины: в состоянии только упорядоченные контейнеры.
+Float is banned in our simulation (REQ-DET-01), so the last row affects only the client. Hash tables need the same discipline in all three: ordered containers in state.
+**Conclusion:** Rust closes three of six desync sources at compile time; Odin one; C++ none.
 
-**Вывод:** по K1 Rust сильнее: три из шести источников десинка он закрывает на этапе компиляции. Odin закрывает один (инициализацию), C++ — ни одного.
+### 1.5 Ecosystem and maturity (K5)
 
-### 1.5 Экосистема и зрелость (K5)
+**GitHub repos by language** (Search API, 2026-12-13):
 
-**Репозитории на GitHub по языку** (Search API, 2026-12-13):
-
-| | Всего | Активны (пуш за 12 мес.) | Созданы в 2025 | topic:game | topic:gamedev |
+| | Total | Active (push in 12 mo) | Created 2025 | topic:game | topic:gamedev |
 |---|---|---|---|---|---|
-| C++ | 7 461 859 | 1 635 182 | 1 069 525 | 8 122 | 1 970 |
-| Rust | 1 592 647 | 743 032 | 243 291 | 2 395 | 1 101 |
-| Zig | 42 686 | 21 371 | 10 582 | 76 | 108 |
-| Odin | 9 303 | 5 129 | 2 415 | 38 | 58 |
+| C++ | 7,461,859 | 1,635,182 | 1,069,525 | 8,122 | 1,970 |
+| Rust | 1,592,647 | 743,032 | 243,291 | 2,395 | 1,101 |
+| Zig | 42,686 | 21,371 | 10,582 | 76 | 108 |
+| Odin | 9,303 | 5,129 | 2,415 | 38 | 58 |
 
-Соотношение C++ : Rust : Odin по числу репозиториев — примерно **800 : 170 : 1**.
+C++ : Rust : Odin by repo count ≈ **800 : 170 : 1**.
 
-**Пакеты:**
-- **Rust:** crates.io — 407 642 крейта, 625.8 млрд загрузок (API `/api/v1/summary`). Нужное нам уже есть готовое (разделы 3–6).
-- **C++:** единого менеджера нет. В vcpkg 2 938 портов (дерево `ports/` в microsoft/vcpkg). По [JetBrains State of C++ 2025](https://lp.jetbrains.com/the-state-of-cpp-2025/) (~1 800 разработчиков): системные менеджеры пакетов 35–36%, vcpkg 11%, Conan 6%. Зависимости и CMake — постоянный налог на время.
-- **Odin:** менеджера пакетов нет, это сознательная позиция. Есть стандартная `core` и `vendor` с биндингами (raylib, SDL, Vulkan и др.). Сетевой протокол, сериализацию и снапшоты пришлось бы писать самим.
+**Packages:**
+- **Rust:** crates.io — 407,642 crates, 625.8 bn downloads. Everything we need exists (§3–6).
+- **C++:** no single manager; vcpkg has 2,938 ports. [JetBrains State of C++ 2025](https://lp.jetbrains.com/the-state-of-cpp-2025/) (~1,800 devs): system package managers 35–36%, vcpkg 11%, Conan 6%. Dependencies and CMake are a constant time tax.
+- **Odin:** no package manager by design; `core` + `vendor` bindings (raylib, SDL, Vulkan, …). Protocol, serialization and snapshots would be ours to write.
 
-**Сообщество и стабильность:**
-- Контрибьюторы (GitHub API, включая анонимных): rust-lang/rust — около 9 126, odin-lang/Odin — около 783.
-- Odin: только `dev-ГГГГ-ММ` сборки, 100+ релизов (последний dev-2026-12 от 2026-12-01), версии 1.0 нет.
-- Rust: стабильный с 2015 года, ломающие изменения только через editions.
-- C++: ISO-стандарт раз в 3 года.
+**Community and stability:** contributors (GitHub API, incl. anonymous): rust-lang/rust ~9,126, odin-lang/Odin ~783. Odin ships only `dev-YYYY-MM` builds (100+, latest dev-2026-12 on 2026-12-01), no 1.0. Rust stable since 2015, breaking changes only via editions. C++ ISO standard every 3 years.
 
-**Выпущенные продукты:**
-- **C++:** на нём написаны Unreal и Godot (доля Steam — в 2.2).
-- **Odin:** официальный список [odin-lang.org/games](https://odin-lang.org/games/) — 19 игр со страницами в Steam, около 11 из них вышли (Zombies Aren't Real, Cosmo Piercers и др.). В [витрине](https://odin-lang.org/) — VFX-инструменты JangaFX: EmberGen, LiquiGen, IlluGen.
-- **Rust:** числа игр в Steam найти не удалось.
+**Shipped products:** C++ — Unreal and Godot are written in it. Odin — [odin-lang.org/games](https://odin-lang.org/games/) lists 19 games with Steam pages, ~11 released (Zombies Aren't Real, Cosmo Piercers, …); the [showcase](https://odin-lang.org/) has JangaFX VFX tools (EmberGen, LiquiGen, IlluGen). Rust — no Steam count found.
 
-### 1.6 Работа с ИИ-ассистентами (K7)
+### 1.6 Working with AI assistants (K7)
+- Models write noticeably worse code in low-resource languages: survey [arXiv 2410.03981](https://arxiv.org/html/2410.03981v3) — high-resource languages consistently win on MultiPL-E; some papers even class Rust as low-resource and C++ as high-resource ([arXiv 2508.19268](https://arxiv.org/pdf/2508.19268)).
+- **Odin** isn't in these benchmarks at all; ~170× less public code than Rust (1.5) → expect invented APIs. Inference from indirect data, not measured.
+- **C++:** most data, but a memory bug in generated code compiles and shows up later — for us as a desync.
+- **Rust:** less code than C++, but the strict compiler returns concrete errors to the agent — a fast "generate → compiler fixes" loop without silent bugs.
 
-Проект ведут несколько чатов Claude параллельно (WORKFLOW.md), поэтому качество генерации кода на языке — отдельный критерий.
-- Модели заметно хуже пишут на «малоресурсных» языках, у которых мало открытого кода. Обзор [arXiv 2410.03981](https://arxiv.org/html/2410.03981v3): на MultiPL-E высокоресурсные языки стабильно выигрывают. В части работ к малоресурсным относят даже Rust, а C++ — к высокоресурсным ([arXiv 2508.19268](https://arxiv.org/pdf/2508.19268)).
-- **Odin** в такие бенчмарки не попадает вовсе. Открытого кода на нём в ~170 раз меньше, чем на Rust (1.5). Значит, ждать стоит выдуманных API и ошибок в стандартной библиотеке. Это вывод из косвенных данных, прямого замера нет.
-- **C++:** данных больше всего, но ошибка памяти в сгенерированном коде компилируется и проявляется потом — в нашем случае десинком.
-- **Rust:** кода меньше, чем на C++, но строгий компилятор возвращает агенту конкретные ошибки. Это быстрый цикл «сгенерировал → компилятор поправил» без тихих багов.
+### 1.7 Score (1–5, judgment based on the metrics above)
 
-### 1.7 Оценка по критериям
-
-Шкала 1–5. Это суждение, опирающееся на метрики выше, а не измерение. K7 — новый критерий из раздела 1.6.
-
-| Критерий (вес) | C++ | Rust | Odin |
+| Criterion (weight) | C++ | Rust | Odin |
 |---|---|---|---|
-| K1 детерминизм / надёжность (×3) | 2 | 5 | 3 |
-| K3 итерация (×2) | 3 | 2 | 5 |
-| K4 скорость выполнения (×2) | 5 | 5 | 5 (не измерено) |
-| K5 экосистема и зрелость (×2) | 4 (огромная, но без менеджера) | 4 | 1 |
-| K7 работа ИИ-чатов (×2) | 3 | 4 | 1 |
-| **Взвешенная сумма** | **36** | **45** | **33** |
+| K1 determinism / reliability (×3) | 2 | 5 | 3 |
+| K3 iteration (×2) | 3 | 2 | 5 |
+| K4 runtime speed (×2) | 5 | 5 | 5 (unmeasured) |
+| K5 ecosystem and maturity (×2) | 4 | 4 | 1 |
+| K7 AI chats (×2) | 3 | 4 | 1 |
+| **Weighted sum** | **36** | **45** | **33** |
 
-Отдельно по готовым библиотекам под наши задачи (сеть, сериализация, детерминизм, гексы): у Rust всё есть одними крейтами (разделы 3–6), у C++ есть, но собирается вручную, у Odin почти всё пришлось бы писать самим.
+### 1.8 Conclusion
+**Rust** (D-002): the only one that closes the main desync causes at compile time (REQ-NET-01); mature crates for netcode, serialization, parallelism; better with AI chats than Odin and safer than C++. Main cost is compile/iteration speed; mitigations: small engine-free `crates/core`, hot-reloaded balance data, `bevy/dynamic_linking` and per-profile `opt-level` in dev, subsecond hot-patching once stable.
+Would choose differently: **C++** for Unreal/Godot C++ APIs or a strong C++ team; **Odin** for a solo hand-made project where gameplay iteration speed dominates.
 
-### 1.8 Вывод
-
-**Rust.**
-- Только он на этапе компиляции закрывает основные причины десинков (1.4), а это приоритет №1 (REQ-NET-01).
-- Под неткод, сериализацию и параллелизм есть зрелые готовые крейты (1.5).
-- С ИИ-чатами работает лучше Odin и безопаснее C++ (1.6).
-
-Главная цена — компиляция и итерация (1.3). Как её смягчаем:
-- `crates/core` — маленький крейт без Bevy;
-- данные баланса в файлах с горячей перезагрузкой;
-- в dev-сборке `bevy/dynamic_linking` и `opt-level` по профилям;
-- позже — hotpatching через subsecond, когда он стабилизируется.
-
-**Когда выбор был бы другим:**
-- **C++** — если брать Unreal или Godot и писать на их C++ API, или если в команде есть сильный C++-опыт и нужен максимум готовых движков.
-- **Odin** — если проект станет сольным и ручным и главным станет скорость итерации геймплея.
-
-Пересмотр — через запись в DECISIONS.md.
-
-### Чего нет в данных (по разделу 1)
-- Независимого бенчмарка Odin против C++ и Rust по скорости выполнения.
-- Поведения Rust и Odin по умолчанию при FMA-контракции (для нас некритично, float в симуляции запрещён).
-- Прямого замера качества генерации кода на Odin.
-- Числа игр на Rust в Steam.
+Not in the data: an independent Odin runtime benchmark; default FMA contraction behavior in Rust/Odin; a direct measurement of model code quality in Odin; Rust game count on Steam.
 
 ---
 
-## 2. Движок / клиент
+## 2. Engine / client
 
-### 2.1 Метрики
+### 2.1 Metrics
 
-| Кандидат | Звёзды GitHub | Загрузки crates.io (всего / за 90 дней) | Версия | Последний пуш |
+| Candidate | GitHub stars | crates.io downloads (total / 90 days) | Version | Last push |
 |---|---|---|---|---|
-| Godot 4 (C++, GDScript/C#) | **122 021** | — | стабильная 4.x | 2026-12-11 |
-| godot-rust / gdext (Rust ↔ Godot) | 5 489 | 868 021 / 418 854 | 0.5.6 (pre-1.0) | 2026-12-10 |
-| **Bevy** (Rust, ECS) | **50 390** | 9 850 299 / 2 499 993 | 0.20.1 (pre-1.0) | 2026-12-12 |
-| bevy_egui | 1 449 | 3 224 141 / 690 739 | 0.43.2 | 2026-12-11 |
-| egui (immediate-mode UI) | 32 800 | 36 441 788 / 12 886 849 | 0.38.0 | 2026-12-11 |
-| macroquad | 4 769 | 2 203 445 / 462 819 | 0.4.16 | 2026-08-18 |
-| Fyrox (Rust, с редактором) | 9 770 | 80 802 / 8 398 | 1.0.1 | 2026-12-12 |
-| raylib (C) / raylib-rs | 35 975 / 361 | 350 887 / 49 005 | 6.0.0 | — |
+| Godot 4 (C++, GDScript/C#) | **122,021** | — | stable 4.x | 2026-12-11 |
+| godot-rust / gdext | 5,489 | 868,021 / 418,854 | 0.5.6 (pre-1.0) | 2026-12-10 |
+| **Bevy** (Rust, ECS) | **50,390** | 9,850,299 / 2,499,993 | 0.20.1 (pre-1.0) | 2026-12-12 |
+| bevy_egui | 1,449 | 3,224,141 / 690,739 | 0.43.2 | 2026-12-11 |
+| egui | 32,800 | 36,441,788 / 12,886,849 | 0.38.0 | 2026-12-11 |
+| macroquad | 4,769 | 2,203,445 / 462,819 | 0.4.16 | 2026-08-18 |
+| Fyrox (with editor) | 9,770 | 80,802 / 8,398 | 1.0.1 | 2026-12-12 |
+| raylib (C) / raylib-rs | 35,975 / 361 | 350,887 / 49,005 | 6.0.0 | — |
 
-### 2.2 Доля движков на Steam (выпущенные игры)
+### 2.2 Engine share on Steam (released games)
+- VGI, 2024 releases, 13,000+ games: Unity 51%, Unreal 28%, **Godot 5%**, GameMaker 4% ([VGI report](https://vginsights.com/assets/reports/The_Big_Game_Engines_Report_of_2025.pdf), [discussion](https://discussions.unity.com/t/game-engines-report-2025-video-game-insights-steam-only/1681939)).
+- GameDiscoverCo, 2025: **Godot 7.1%** of releases (0.9% in 2020), Unity 49.4% ([GameDiscoverCo](https://newsletter.gamediscover.co/p/hows-pc-game-engine-usage-changing)); 819 Godot games in 2024, 1,229 in 2025.
+- **Bevy:** no Steam count found; SteamDB detects engines by file names ([steamdb.info/tech](https://steamdb.info/tech)). Negligible but unknown.
 
-- Отчёт VGI за 2024 год, выборка более 13 000 игр: Unity 51%, Unreal 28%, **Godot 5%**, GameMaker 4% ([VGI Big Game Engines Report 2025](https://vginsights.com/assets/reports/The_Big_Game_Engines_Report_of_2025.pdf), [обсуждение](https://discussions.unity.com/t/game-engines-report-2025-video-game-insights-steam-only/1681939)).
-- GameDiscoverCo за 2025 год: **Godot 7.1%** релизов (в 2020-м было 0.9%), Unity 49.4% ([GameDiscoverCo](https://newsletter.gamediscover.co/p/hows-pc-game-engine-usage-changing)). В абсолютных числах: 819 Godot-игр в 2024-м и 1 229 в 2025-м.
-- **Bevy:** количества игр на Steam найти не удалось. SteamDB определяет движки по именам файлов ([steamdb.info/tech](https://steamdb.info/tech)), отдельной цифры по Bevy в выдаче не было. Доля пренебрежимо мала, но она неизвестна.
+### 2.3 Risks
+- **Bevy breaks its API every release.** 0.17 shipped 2025-09-30, 161 days after 0.16 ([0.17 release](https://bevy.org/news/bevy-0-17/)); 0.20.1 by 2026-10-28 → ~4 major releases a year, each with a migration guide ([0.16→0.17](https://bevy.org/learn/migration-guides/0-16-to-0-17/), …). Mitigation: pin the version, upgrade rarely; `core` doesn't depend on Bevy.
+- **Iteration in Rust.** LogLog Games (2 people, 100k+ lines of Rust, 3 years) left Rust gamedev for Unity: iteration speed over maintainability, no hot reload, small design changes forcing big refactors ([post](https://loglog.games/blog/leaving-rust-gamedev/), [r/rust thread](https://redlib.hackliberty.org/r/rust/comments/1cdqdsi/lessons_learned_after_3_years_of_fulltime_rust/l1i2sas)). Caveat: an action genre; a turn-based 4X with a deterministic core is where Rust's strictness pays off.
+- **Godot + Rust** (dropped by D-005): gdext pre-1.0 (0.5.6) but active; two languages and toolchains.
 
-### 2.3 Риски
+### 2.4 Score (1–5, judgment)
 
-**Bevy ломает API каждый релиз.**
-- 0.17 вышел 2025-09-30 через 161 день после 0.16 ([анонс 0.17](https://bevy.org/news/bevy-0-17/)). По crates.io к 2026-10-28 вышел уже 0.20.1, то есть около 4 мажорных релизов в год.
-- У каждого релиза свой гайд миграции ([0.16→0.17](https://bevy.org/learn/migration-guides/0-16-to-0-17/), [0.17→0.18](https://bevy.org/learn/migration-guides/0-17-to-0-18/), …).
-- Как жить с этим: зафиксировать версию и обновляться редко. Симуляция в `core` от Bevy не зависит, ломаться будет только клиент.
-
-**Итерация на Rust.** Студия LogLog Games (2 человека, более 100k строк Rust, 3 года) ушла из Rust-геймдева обратно в Unity. Главные причины: скорость итерации важнее поддерживаемости, нет hot reload, мелкие геймдизайн-изменения тянут за собой большие рефакторинги ([оригинал](https://loglog.games/blog/leaving-rust-gamedev/), [обсуждение на r/rust](https://redlib.hackliberty.org/r/rust/comments/1cdqdsi/lessons_learned_after_3_years_of_fulltime_rust/l1i2sas)). Важная поправка: у них жанр с активным геймплеем. Пошаговая 4X с детерминированным ядром — как раз тот случай, где строгость Rust окупается.
-
-**Godot + Rust.** gdext ещё до 1.0 (0.5.6), но активно развивается: 419k загрузок за 90 дней. Минус — два языка и два инструментария.
-
-### 2.4 Оценка по критериям (1–5)
-
-| | K1 детерм. | K2 UI | K3 итерация | K4 скорость | K5 зрелость | K6 раздача | **Итог (взвеш.)** |
+| | K1 | K2 UI | K3 | K4 | K5 | K6 | **Overall** |
 |---|---|---|---|---|---|---|---|
-| **Rust core + Bevy + bevy_egui** | 5 | 3 | 3 | 5 | 3 | 5 | **высокий** |
-| Rust core + Godot (gdext) — *снят D-005* | 5 | 5 | 3 | 5 | 4 | 4 | высокий |
-| Godot целиком (GDScript/C#) | 2 | 5 | 5 | 3 | 5 | 4 | средний |
-| Rust + macroquad | 5 | 2 | 4 | 5 | 2 | 5 | средний |
-| C++ + raylib/SDL | 3 | 2 | 3 | 5 | 4 | 4 | средний |
+| **Rust core + Bevy + bevy_egui** (D-003) | 5 | 3 | 3 | 5 | 3 | 5 | **high** |
+| Rust core + Godot (gdext) — *dropped, D-005* | 5 | 5 | 3 | 5 | 4 | 4 | high |
+| Godot only (GDScript/C#) | 2 | 5 | 5 | 3 | 5 | 4 | medium |
+| Rust + macroquad (fallback) | 5 | 2 | 4 | 5 | 2 | 5 | medium |
+| C++ + raylib/SDL | 3 | 2 | 3 | 5 | 4 | 4 | medium |
 
-Оценки — моё суждение на основе метрик выше, а не объективное измерение. Вес K1 у «Godot целиком» низкий потому, что в GDScript нет fixed-point типов и контроля над порядком float-операций.
+"Godot only" scores low on K1: GDScript has no fixed-point types or control over float operation order. Details of the client choice: [CLIENT.md](CLIENT.md).
 
 ---
 
-## 3. Сеть
+## 3. Networking
 
-| Крейт | Звёзды | Загрузки (всего / 90 дн.) | Для чего |
+| Crate | Stars | Downloads (total / 90 d) | Purpose |
 |---|---|---|---|
-| quinn (QUIC) | 5 380 | 493 млн / 189 млн | Надёжный транспорт; загрузки раздуты, потому что quinn стоит в зависимостях HTTP/3-стеков |
-| **renet** | 968 | 239 010 / 64 850 | Игровые каналы (reliable/unreliable) поверх UDP, интеграция с Bevy |
-| lightyear | 1 256 | 213 084 / 85 767 | Полный фреймворк репликации и предсказания для Bevy — для пошаговой игры избыточен |
-| bevy_replicon | 667 | 305 136 / 112 791 | Репликация состояния сервер→клиент — нам не нужна, мы шлём команды |
-| ggrs | 710 | 165 108 / 32 132 | Rollback-неткод для файтингов/экшена — не наш случай |
-| matchbox | 1 163 | 111 382 / 25 085 | WebRTC P2P, полезен, только если понадобится браузер |
+| quinn (QUIC) | 5,380 | 493 M / 189 M | Reliable transport; downloads inflated by HTTP/3 stacks |
+| **renet** (D-006) | 968 | 239,010 / 64,850 | Game channels (reliable/unreliable) over UDP, Bevy integration |
+| lightyear | 1,256 | 213,084 / 85,767 | Full replication + prediction framework for Bevy — overkill for turn-based |
+| bevy_replicon | 667 | 305,136 / 112,791 | Server→client state replication — we send commands instead |
+| ggrs | 710 | 165,108 / 32,132 | Rollback netcode for fighting/action games — not our case |
+| matchbox | 1,163 | 111,382 / 25,085 | WebRTC P2P, only if we ever need a browser |
 
-**Вывод:** у пошаговой игры с командным lockstep требования к сети минимальные. Хватит **renet** (проще, есть каналы) или голого **quinn**. Rollback и репликация состояния не нужны.
+Command lockstep needs little from the network: renet (simpler, channels) or plain quinn. No rollback or state replication.
 
-## 4. Сериализация — ⚠ bincode заброшен
+## 4. Serialization — ⚠ bincode is dead
+- `bincode-org/bincode` is **archived** on GitHub (API `archived: true`, last push 2025-08-15); 3.0.0 on crates.io is a tombstone (README says development has ceased; `lib.rs` deliberately fails to compile); advisory RUSTSEC-2025-0141 ([README on docs.rs](https://docs.rs/crate/bincode/3.0.0/source/README.md), [users.rust-lang.org thread](https://users.rust-lang.org/t/whats-going-on-with-bincode/136942)).
 
-**`bincode` больше не поддерживается.**
-- Репозиторий `bincode-org/bincode` на GitHub **архивирован** (флаг `archived: true` в API, последний пуш 2025-08-15).
-- Релиз 3.0.0 на crates.io — «надгробие» с README о прекращении разработки и `lib.rs`, который намеренно не компилируется.
-- Выпущено предупреждение RUSTSEC-2025-0141.
-- Источники: [README bincode 3.0.0 на docs.rs](https://docs.rs/crate/bincode/3.0.0/source/README.md), [ветка на users.rust-lang.org](https://users.rust-lang.org/t/whats-going-on-with-bincode/136942).
-
-| Альтернатива | Звёзды | Загрузки (всего / 90 дн.) | Последнее обновление | Заметка |
+| Alternative | Stars | Downloads (total / 90 d) | Last update | Note |
 |---|---|---|---|---|
-| **postcard** | 1 578 | 117 млн / 55 млн | 2026-11-29 | Стабильный формат (1.x), serde, компактный |
-| bitcode | 682 | 13.6 млн / 4.0 млн | 2025-12-18 | Самый компактный, хорош для сети |
-| rkyv | 4 417 | 199 млн / 43 млн | 2026-08-05 | Zero-copy, сложнее; полезен для больших снапшотов |
-| serde (база) | 11 174 | 1.9 млрд / 522 млн | 2026-12-08 | — |
+| **postcard** | 1,578 | 117 M / 55 M | 2026-11-29 | Stable format (1.x), serde, compact |
+| bitcode | 682 | 13.6 M / 4.0 M | 2025-12-18 | Most compact, good for network |
+| rkyv | 4,417 | 199 M / 43 M | 2026-08-05 | Zero-copy, more complex |
+| serde (base) | 11,174 | 1.9 bn / 522 M | 2026-12-08 | — |
 
-**Вывод:** `serde` + **`postcard`** для команд и снапшотов.
+Decision and benchmarks: D-004, [SERIALIZATION.md](SERIALIZATION.md).
 
-## 5. Детерминизм
+## 5. Determinism
+- Industry practice: fixed-point instead of float in simulation — Frontier (Warhammer Age of Sigmar: Realms of Ruin) at GDC 2024 ([slides](https://media.gdcvault.com/gdc2024/Slides/GDC+slide+presentations/Pollard_Bradley_CrossPlatformDeterminism+2024-03-26+09.34.19.pdf)); [Cross-platform RTS synchronization and floating point indeterminism](https://gamedeveloper.com/programming/cross-platform-rts-synchronization-and-floating-point-indeterminism).
 
-- Индустриальная практика — fixed-point вместо float в симуляции. Пример: Frontier (Warhammer Age of Sigmar: Realms of Ruin) на GDC 2024 ([слайды](https://media.gdcvault.com/gdc2024/Slides/GDC+slide+presentations/Pollard_Bradley_CrossPlatformDeterminism+2024-03-26+09.34.19.pdf)); также [Cross-platform RTS synchronization and floating point indeterminism](https://gamedeveloper.com/programming/cross-platform-rts-synchronization-and-floating-point-indeterminism).
-- Rust-крейты:
-
-| Крейт | Загрузки (всего / 90 дн.) | Роль |
+| Crate | Downloads (total / 90 d) | Role |
 |---|---|---|
-| `fixed` | 18.3 млн / 4.0 млн | Fixed-point типы (`I32F32` и т.п.) |
-| `rand_chacha` / `rand_pcg` | 1.85 млрд / 335 млн | Сидированный воспроизводимый RNG |
-| `indexmap` (или `BTreeMap` из std) | 2.1 млрд | Стабильный порядок обхода вместо `HashMap` |
-| `hexx` | 186 198 / 25 247 | Гекс-координаты, расстояния, поиск пути |
+| `fixed` | 18.3 M / 4.0 M | Fixed-point types (`I32F32` etc.) |
+| `rand_chacha` / `rand_pcg` | 1.85 bn / 335 M | Seeded reproducible RNG |
+| `indexmap` (or std `BTreeMap`) | 2.1 bn | Stable iteration order instead of `HashMap` |
+| `hexx` | 186,198 / 25,247 | Hex coordinates, distances, pathfinding |
 
-- Хэш состояния: стабильный некриптографический хэш (например, `xxhash`/`blake3`) по сериализованному `postcard`-снапшоту.
+- State hash: stable non-cryptographic hash over the serialized postcard snapshot.
 
-## 6. Инструменты
+## 6. Tools
 
-| Инструмент | Метрика | Зачем |
+| Tool | Metric | Purpose |
 |---|---|---|
-| Tracy + `tracy-client` | 17 265 звёзд; 15.2 млн загрузок крейта | Профилирование кадров и ходов ИИ |
-| puffin | 7.4 млн загрузок | Встроенный профайлер (есть окно в egui) |
-| rayon | 744 млн загрузок | Параллельный ИИ |
-| cargo-nextest, `insta` (снапшот-тесты) | — | Тест «две симуляции → одинаковый хэш» |
+| Tracy + `tracy-client` | 17,265 stars; 15.2 M crate downloads | Frame and AI-turn profiling |
+| puffin | 7.4 M downloads | Built-in profiler (has an egui window) |
+| rayon | 744 M downloads | Parallel AI |
+| cargo-nextest, `insta` | — | "Two simulations → same hash" tests |
 
----
+## 7. Not in this analysis
+- Bevy game count on Steam.
+- A recent Rust-gamedev survey: [State of Rust 2025](https://blog.rust-lang.org/2026/03/02/2025-State-Of-Rust-Survey-results/) (7,156 responses) doesn't break out gamedev in the excerpts available.
+- Our own benchmark on 4X workloads (hex pathfinding, AI turn) — first `core` prototype (ROADMAP M1).
 
-## 7. Итоговая рекомендация
-
-1. **Язык — Rust.** По скорости как C++ (±10% по Benchmarks Game), но без UB/неинициализированных переменных, а именно они дают десинки. Плюс безопасный `rayon`.
-2. **`core` — чистый Rust без движка:** `fixed`, `rand_chacha`, `indexmap`/`BTreeMap`, `hexx`, `serde` + `postcard`. Тестируется headless. Это страховка от смены клиента.
-3. **Клиент — Bevy + bevy_egui** как старт: один язык, одна сборка (`cargo build`), простая раздача 6 людям. Bevy держать на зафиксированной версии.
-   ~~План B — Godot 4 через gdext~~ — снят решением D-005 (только чистый Rust). Запасной вариант теперь macroquad — см. [CLIENT.md](CLIENT.md).
-4. **Сеть — renet** (или quinn), только команды и хэши.
-5. **Профилирование — Tracy с первого дня.**
-
-### Чего в анализе нет
-- Числа игр на Bevy в Steam (не найдено).
-- Свежего (2025–2026) опроса именно Rust-геймдева: [State of Rust 2025](https://blog.rust-lang.org/2026/03/02/2025-State-Of-Rust-Survey-results/) (7 156 ответов) не выделяет геймдев отдельно в доступных выдержках.
-- Собственного бенчмарка на задачах 4X (поиск пути на гекс-карте, ход ИИ). Его стоит сделать первым же прототипом `core`.
-
-## Источники
-- Benchmarks Game, Rust vs C++: https://benchmarksgame-team.pages.debian.net/benchmarksgame/fastest/rust-gpp.html
-- JetBrains, Rust vs C++ 2026: https://blog.jetbrains.com/rust/2025/12/16/rust-vs-cpp-comparison-for-2026/
-- arXiv 2209.09127: https://arxiv.org/pdf/2209.09127.pdf
-- VGI, Big Game Engines Report 2025: https://vginsights.com/assets/reports/The_Big_Game_Engines_Report_of_2025.pdf
-- GameDiscoverCo, движки на PC: https://newsletter.gamediscover.co/p/hows-pc-game-engine-usage-changing
-- SteamDB Tech: https://steamdb.info/tech
-- Bevy 0.17: https://bevy.org/news/bevy-0-17/ ; миграции: https://bevy.org/learn/migration-guides/0-16-to-0-17/
-- LogLog Games, Leaving Rust gamedev: https://loglog.games/blog/leaving-rust-gamedev/
-- bincode 3.0.0 README: https://docs.rs/crate/bincode/3.0.0/source/README.md ; https://users.rust-lang.org/t/whats-going-on-with-bincode/136942
-- GDC 2024, Cross-Platform Determinism (Frontier): https://media.gdcvault.com/gdc2024/Slides/GDC+slide+presentations/Pollard_Bradley_CrossPlatformDeterminism+2024-03-26+09.34.19.pdf
-- Game Developer, RTS sync & float: https://gamedeveloper.com/programming/cross-platform-rts-synchronization-and-floating-point-indeterminism
-- State of Rust 2025: https://blog.rust-lang.org/2026/03/02/2025-State-Of-Rust-Survey-results/
-- GitHub REST API (`/repos/{owner}/{repo}`, `/search/repositories?q=language:…`, `/repos/odin-lang/Odin/releases`), crates.io API (`/api/v1/crates/{name}`, `/api/v1/summary`), дерево `ports/` microsoft/vcpkg — снято 2026-12-13
-
-**Добавлено к сравнению C++ / Rust / Odin:**
-- Compiler benchmark (nordlow): https://github.com/nordlow/compiler-benchmark
-- Odin: форум о производительности https://forum.odin-lang.org/t/is-it-true-that-odin-cant-be-as-fast-as-zig-rust-because-all-llvm-optimizations-arent-possible/221 ; игры https://odin-lang.org/games/ ; витрина https://odin-lang.org/ ; hot reload шаблон https://github.com/karl-zylinski/odin-raylib-hot-reload-game-template
-- Google, Rust in Android (2025): https://blog.google/security/rust-in-android-move-fast-fix-things/ ; SecurityWeek: https://www.securityweek.com/google-sees-drop-in-memory-safety-bugs-in-android-as-code-matures/amp/
-- FMA-контракция: GCC https://gcc.gnu.org/pipermail/gcc/2026-October/249010.html ; https://kristerw.github.io/2021/11/09/fp-contract ; LLVM https://discourse.llvm.org/t/fp-contraction-fma-on-by-default/64975 ; Rust fmuladd https://doc.rust-lang.org/nightly/core/intrinsics/fn.fmuladd.html
-- Hot reload в Rust: https://docs.rs/subsecond/0.7.10/src/subsecond/lib.rs.html ; https://docs.rs/crate/bevy_hotpatching_experiments/latest ; https://vleue.github.io/bevy_workshop-eurorust-2025/0-intro/hot-patching.html
-- JetBrains State of C++ 2025: https://lp.jetbrains.com/the-state-of-cpp-2025/
-- Stack Overflow Developer Survey 2025: https://survey.stackoverflow.co/2025/technology/
-- LLM и малоресурсные языки: https://arxiv.org/html/2410.03981v3 ; https://arxiv.org/pdf/2508.19268
+## Sources
+- Benchmarks Game: https://benchmarksgame-team.pages.debian.net/benchmarksgame/fastest/rust-gpp.html
+- JetBrains, Rust vs C++: https://blog.jetbrains.com/rust/2025/12/16/rust-vs-cpp-comparison-for-2026/ ; State of C++ 2025: https://lp.jetbrains.com/the-state-of-cpp-2025/
+- arXiv: https://arxiv.org/pdf/2209.09127.pdf ; https://arxiv.org/html/2410.03981v3 ; https://arxiv.org/pdf/2508.19268
+- Compiler benchmark: https://github.com/nordlow/compiler-benchmark
+- Odin: https://forum.odin-lang.org/t/is-it-true-that-odin-cant-be-as-fast-as-zig-rust-because-all-llvm-optimizations-arent-possible/221 ; https://odin-lang.org/games/ ; https://odin-lang.org/ ; https://github.com/karl-zylinski/odin-raylib-hot-reload-game-template
+- Google, Rust in Android: https://blog.google/security/rust-in-android-move-fast-fix-things/ ; https://www.securityweek.com/google-sees-drop-in-memory-safety-bugs-in-android-as-code-matures/amp/
+- FMA contraction: https://gcc.gnu.org/pipermail/gcc/2026-October/249010.html ; https://kristerw.github.io/2021/11/09/fp-contract ; https://discourse.llvm.org/t/fp-contraction-fma-on-by-default/64975 ; https://doc.rust-lang.org/nightly/core/intrinsics/fn.fmuladd.html
+- Rust hot reload: https://docs.rs/subsecond/0.7.10/src/subsecond/lib.rs.html ; https://docs.rs/crate/bevy_hotpatching_experiments/latest ; https://vleue.github.io/bevy_workshop-eurorust-2025/0-intro/hot-patching.html
+- Stack Overflow Survey 2025: https://survey.stackoverflow.co/2025/technology/ ; State of Rust 2025: https://blog.rust-lang.org/2026/03/02/2025-State-Of-Rust-Survey-results/
+- Engines on Steam: https://vginsights.com/assets/reports/The_Big_Game_Engines_Report_of_2025.pdf ; https://newsletter.gamediscover.co/p/hows-pc-game-engine-usage-changing ; https://steamdb.info/tech
+- Bevy: https://bevy.org/news/bevy-0-17/ ; https://bevy.org/learn/migration-guides/0-16-to-0-17/
+- LogLog Games: https://loglog.games/blog/leaving-rust-gamedev/
+- bincode: https://docs.rs/crate/bincode/3.0.0/source/README.md ; https://users.rust-lang.org/t/whats-going-on-with-bincode/136942
+- Determinism: https://media.gdcvault.com/gdc2024/Slides/GDC+slide+presentations/Pollard_Bradley_CrossPlatformDeterminism+2024-03-26+09.34.19.pdf ; https://gamedeveloper.com/programming/cross-platform-rts-synchronization-and-floating-point-indeterminism
+- APIs: GitHub REST (`/repos`, `/search/repositories`, `/repos/odin-lang/Odin/releases`), crates.io (`/api/v1/crates/{name}`, `/api/v1/summary`), microsoft/vcpkg `ports/` tree — taken 2026-12-13

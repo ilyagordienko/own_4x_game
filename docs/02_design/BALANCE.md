@@ -1,30 +1,30 @@
-# Баланс
+# Balance
 
-> **Владелец:** design · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** design · **Status:** template · **Updated:** 2026-12-13
 
-Все числа и формулы. В коде — только ссылки на данные (RON/TOML-файлы), не магические числа.
+All numbers and formulas. Code only references data files (RON), no magic numbers.
 
-## Принципы
-- Все величины симуляции — fixed-point или целые (никаких float).
-- Данные баланса грузятся из файлов, хэш файлов баланса входит в хэш партии (у всех одинаковые данные).
+## Principles
+- All simulation values are fixed-point or integers (no float).
+- Balance data loads from files; the hash of the balance files is part of the match hash (everyone has the same data).
 
-## Таблицы
-### Юниты
-| Юнит | Стоимость | Сила | Движение | Обзор | Требует |
+## Tables
+### Units
+| Unit | Cost | Strength | Movement | Sight | Requires |
 |---|---|---|---|---|---|
 
-### Здания
-| Здание | Стоимость | Содержание | Эффект | Требует |
+### Buildings
+| Building | Cost | Upkeep | Effect | Requires |
 |---|---|---|---|---|
 
-### Местность
-| Тип | Ресурсы | Стоимость движения | Бонус обороны |
+### Terrain
+| Type | Yields | Movement cost | Defense bonus |
 |---|---|---|---|
 
-## Формулы
-- Рост города: _TODO_
-- Бой: _TODO_
+## Formulas
+- City growth: _TODO_
+- Combat: _TODO_
 
-## Журнал изменений баланса
-| Дата | Что поменяли | Почему (плейтест / наблюдение) |
+## Balance change log
+| Date | What changed | Why (playtest / observation) |
 |---|---|---|

@@ -1,22 +1,24 @@
-# Тестирование и профилирование
+# Testing and profiling
 
-> **Владелец:** perf / core · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** perf / core · **Status:** template · **Updated:** 2026-12-13
 
-## Детерминизм (главное)
-- **Двойной прогон:** одна партия дважды с одним сидом и одними командами → хэши совпадают на каждом ходу.
-- **Кросс-машинный:** то же на разных ПК/ОС/CPU (Windows у всех? Intel vs AMD) — CI-матрица.
-- **Сериализация туда-обратно:** `state → postcard → state` даёт тот же хэш.
-- **Фаззинг:** рандом-боты, тысячи ходов.
-- Линты: запрет float и `HashMap` в `core` (см. ARCHITECTURE.md).
+## Determinism (most important)
+- **Double run:** one match twice with the same seed and commands → hashes match every turn.
+- **Cross-machine:** same on different PCs/OS/CPUs (Intel vs AMD; Linux later) — CI matrix.
+- **Round-trip:** `state → postcard → state` gives the same hash.
+- **Golden files:** reference serialized states in the repo; test fails if bytes change without a `format_version` bump (SERIALIZATION.md).
+- **Fuzzing:** random bots, thousands of turns.
+- Lints: no float and no `HashMap` in `core` (ARCHITECTURE.md).
 
-## Обычные тесты
-- Юнит-тесты правил (движение, бой, рост) — `cargo nextest`.
-- Снапшот-тесты (`insta`) для генерации карты из сида.
+## Regular tests
+- Unit tests for rules (movement, combat, growth) — `cargo nextest`.
+- Snapshot tests (`insta`) for map generation from seed.
 
-## Производительность
-- Tracy (`tracy-client`) — зоны на `resolve_turn`, ИИ, пути.
-- Целевые бюджеты: _TODO_ (например, резолв хода < 100 мс, ход 6 ботов < 1 с).
-- Бенчмарки: `criterion` на поиске пути и резолве.
+## Performance
+- Tracy (`tracy-client`) — zones on `resolve_turn`, AI, pathfinding.
+- Budgets: REQ-PERF-01/02/07 as automated `criterion` benchmarks; regression > 10% fails CI.
+- Laptops (REQ-LAPTOP-01): measure after 30 min warm-up, on battery and on AC.
+- Client: FPS at 60/165 cap and idle load (REQ-PERF-03, REQ-PERF-10) on the reference 2015 laptop.
 
-## Сеть
-- Локальный тест с эмуляцией задержки/потерь (`clumsy` на Windows).
+## Network
+- Local test with latency/loss emulation (`clumsy` on Windows) at REQ-NET-04 values.

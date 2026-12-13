@@ -1,28 +1,30 @@
 # UI / UX
 
-> **Владелец:** client · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** client · **Status:** template · **Updated:** 2026-12-13
 
-В 4X UI — основной объём работы клиента. Стек: Bevy + bevy_egui (см. STACK_ANALYSIS.md).
+In a 4X, UI is most of the client work. Stack: Bevy 0.20 + bevy_egui (D-003, CLIENT.md).
 
-## Принципы
-- Любое число в игре можно навести и увидеть, из чего оно сложилось (подсказка-разбивка).
-- Минимум кликов для типичного хода; список «что требует внимания» (бездействующие юниты, пустые очереди).
-- Одновременные ходы → видно, кто из игроков уже нажал «Готов», и таймер.
+## Principles
+- Any number in the game can be hovered to see how it was computed (breakdown tooltip).
+- Minimal clicks for a typical turn; a "needs attention" list (idle units, empty queues).
+- Simultaneous turns → visible who has pressed Ready, and the timer.
+- **Laptops (REQ-LAPTOP):** fully playable on a touchpad (no required middle button; zoom by gesture/keys; pan by drag/edge/WASD); readable at 1366×768; UI scaling 125–200%.
 
-## Экраны
-| Экран | Содержимое | Статус |
+## Screens
+| Screen | Contents | Status |
 |---|---|---|
-| Главное меню | Хост / подключиться / настройки | — |
-| Лобби | Игроки, фракции, настройки карты, готовность | — |
-| Карта (основной) | Гексы, юниты, города, мини-карта, верхняя панель ресурсов | — |
-| Город | Рост, производство, здания | — |
-| Развитие | Дерево исследований | — |
-| Дипломатия / чат | — | — |
-| Итоги партии | Графики, победитель | — |
+| Main menu | Host / join / settings | — |
+| Lobby | Players, factions, map settings, ready state | — |
+| Map (main) | Hexes, units, cities, minimap, top resource bar | — |
+| City | Growth, production, buildings | — |
+| Progression | Research tree | — |
+| Diplomacy / chat | — | — |
+| Match summary | Charts, winner | — |
+| Settings | Graphics preset ("Potato"), FPS limiter (REQ-PERF-09), UI scale | — |
 
-## Горячие клавиши
-| Клавиша | Действие |
+## Hotkeys
+| Key | Action |
 |---|---|
 
-## Доступность
-- Масштаб UI, читаемые шрифты, цвета игроков различимы при дальтонизме.
+## Accessibility
+- UI scale, readable fonts, player colors distinguishable for color-blind players.

@@ -1,44 +1,45 @@
-# Геймдизайн (механики)
+# Game design (mechanics)
 
-> **Владелец:** design · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** design · **Status:** template · **Updated:** 2026-12-13
 
-Числа сюда не пишем — они в [BALANCE.md](BALANCE.md). Здесь — правила.
+No numbers here — they live in [BALANCE.md](BALANCE.md). This file holds the rules.
 
-## Ход
-- Одновременные ходы: все отдают приказы → таймер/готовность всех → резолв.
-- Порядок резолва внутри хода (важно для детерминизма и честности): _TODO_ (например: движение → бой → города → исследования → события).
-- Конфликты одновременных действий (два юнита в одну клетку, атака уходящего юнита): _TODO правило_.
+## Turn
+- Simultaneous turns: everyone gives orders → timer / everyone Ready → resolution.
+- Turn timer length and what happens when everyone is Ready early: _TODO_ (D-008: AFK skips the turn on timeout).
+- Resolution order within a turn (matters for determinism and fairness): _TODO_ (e.g. movement → combat → cities → research → events).
+- Conflicts between simultaneous actions (two units into one tile, attacking a unit that's leaving): _TODO rule_.
 
-## Карта
-- Гексы (pointy-top / flat-top: _TODO_), размер под 6 игроков: _TODO_.
-- Типы местности, рельеф, реки, ресурсы.
-- Туман войны: неизвестно / разведано / видно.
-- Генерация: сид → детерминированно (тот же сид = та же карта у всех).
+## Map
+- Hexes (pointy-top / flat-top: _TODO_), size for 6 players: _TODO_.
+- Terrain types, elevation, rivers, resources.
+- Fog of war: unknown / explored / visible.
+- Generation: seed → deterministic (same seed = same map for everyone).
 
-## Города и территория
-- Основание, рост, границы.
-- Производство (очередь), здания.
+## Cities and territory
+- Founding, growth, borders.
+- Production (queue), buildings.
 
-## Экономика
-- Ресурсы (3–4 в MVP): _TODO_.
-- Откуда берутся, на что тратятся, есть ли склад/торговля.
+## Economy
+- Resources (3–4 in MVP): _TODO_.
+- Where they come from, what they're spent on, storage/trade or not.
 
-## Юниты
-- 5–8 типов в MVP: разведчик, поселенец, рабочий/строитель, 2–3 боевых.
-- Очки движения, зона контроля, стек (1 боевой на клетку?).
+## Units
+- 5–8 types in MVP: scout, settler, worker/builder, 2–3 military.
+- Movement points, zone of control, stacking (1 military per tile?).
 
-## Бой
-- Детерминированный или с RNG (сидированный)? _TODO_.
-- Формула — в BALANCE.md.
+## Combat
+- Deterministic or with (seeded) RNG? _TODO_.
+- Formula — in BALANCE.md.
 
-## Развитие (исследования/прогресс)
-- 20–30 узлов в MVP, своя тематика (не копия дерева Civ).
+## Progression (research)
+- 20–30 nodes in MVP, our own theme (not a copy of Civ's tree).
 
-## Дипломатия (минимум)
-- Война / мир / союз между людьми; чат.
+## Diplomacy (minimal)
+- War / peace / alliance between humans; chat.
 
-## Победа и поражение
-- См. CONCEPT.md.
+## Victory and defeat
+- See CONCEPT.md.
 
-## Открытые вопросы
+## Open questions
 - _TODO_

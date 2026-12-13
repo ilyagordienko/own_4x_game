@@ -1,23 +1,24 @@
-# Сборка и раздача
+# Build and distribution
 
-> **Владелец:** infra · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** infra · **Status:** template · **Updated:** 2026-12-13
 
-Репозиторий: https://github.com/ilyagordienko/own_4x_game (публичный, D-009).
+Repo: https://github.com/ilyagordienko/own_4x_game (public, D-009). Versions: [DEPENDENCIES.md](DEPENDENCIES.md).
 
-## Сборка
-- `cargo build --release`; профиль `release` с `lto = "thin"`.
-- Для быстрой итерации в dev: `opt-level = 1` для своего кода, `3` для зависимостей; динамическая линковка Bevy (`bevy/dynamic_linking`) только в dev.
-- Тулчейн Rust зафиксирован в `rust-toolchain.toml` (одинаковый компилятор у всех сборок).
+## Build
+- `cargo build --release`; `release` profile with `lto = "thin"`.
+- Fast iteration in dev: `opt-level = 1` for our code, `3` for dependencies; Bevy dynamic linking (`bevy/dynamic_linking`) in dev only.
+- Rust toolchain pinned in `rust-toolchain.toml` (1.100.1 — same compiler for every build).
+- CI (GitHub Actions): `cargo check --workspace`, `clippy`, tests, determinism tests, benchmarks.
 
-## Версии
-- SemVer игры + хэш коммита в рукопожатии (см. NETCODE.md): разные версии в одну партию не пускаем.
+## Versions
+- Game SemVer + commit hash in the handshake (NETCODE.md): different versions never join one match.
 
-## Раздача 6 игрокам
-- GitHub Actions → релиз с zip под Windows.
-- _TODO:_ простой апдейтер или лаунчер, который скачивает последний релиз.
-- Альтернатива: Steam Playtest / itch.io (закрытая страница) — позже, если надо.
+## Distribution to 6 players
+- GitHub Actions → release with a Windows zip (Linux build later, REQ-HW-04).
+- _TODO:_ a simple updater or launcher that fetches the latest release.
+- Alternative: Steam Playtest / itch.io (private page) — later, if needed.
 
-## Чеклист релиза
-- [ ] Тесты детерминизма зелёные.
-- [ ] ASSETS.md актуален, экран «Авторы» обновлён.
-- [ ] Версия протокола поднята, если менялись команды/состояние.
+## Release checklist
+- [ ] Determinism tests green.
+- [ ] ASSETS.md current, Credits screen updated.
+- [ ] Protocol version bumped if commands/state changed.

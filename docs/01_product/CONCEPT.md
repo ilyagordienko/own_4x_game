@@ -1,41 +1,41 @@
-# Концепт
+# Concept
 
-> **Владелец:** product · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** product · **Status:** template · **Updated:** 2026-12-13
 
-## Питч в одну фразу
-_TODO: «Пошаговая 4X про …, где …»._
+## One-line pitch
+_TODO: "A turn-based 4X about …, where …"._
 
-## Ограничения (заданы)
-- Игроки: до 6 людей на ноутбуках, приватно, без монетизации. Код — в публичном репозитории (D-009).
-- Партия: _TODO: целевая длительность (один вечер ≈ 3–4 часа? несколько сессий?)_ — от этого зависят размер карты и число ходов.
-- **Одновременные ходы** — ключевое отличие от Civ 5 по ощущению темпа.
-- Оригинальный контент: никаких цивилизаций/техов/юнитов/интерфейса конкретной игры (см. ASSETS.md, раздел «Правила»).
+## Constraints (given)
+- Players: up to 6 people on laptops, private, no monetization. Code in a public repo (D-009).
+- Match length: _TODO: one evening (~3–4 h) or several sessions?_ — drives map size and turn count.
+- **Simultaneous turns** — the key difference in pacing from Civ 5.
+- Original content: no civilizations/techs/units/UI of a specific game (ASSETS.md, "Rules").
 
-## Сеттинг
-_Варианты для обсуждения:_
-- [ ] Альтернативная история (без реальных наций — вымышленные народы)
-- [ ] Фэнтези (магия как отдельная ветка развития)
-- [ ] Постапокалипсис / колонизация планеты
-- [ ] Космос (системы вместо гексов-провинций)
+## Setting
+_Options to discuss:_
+- [ ] Alternate history (fictional peoples, no real nations)
+- [ ] Fantasy (magic as its own progression branch)
+- [ ] Post-apocalypse / planet colonization
+- [ ] Space (systems instead of hex provinces)
 
-Выбор: _TODO_
+Choice: _TODO_
 
-## Фантазия игрока
-_Что игрок должен чувствовать? (строитель империи / выживание / дипломатия и интриги / война)_
+## Player fantasy
+_What should the player feel? (empire builder / survival / diplomacy and intrigue / war)_
 
-## Фракции
-| Фракция | Идея | Уникальная механика | Слабость |
+## Factions
+| Faction | Idea | Unique mechanic | Weakness |
 |---|---|---|---|
 | _TODO_ | | | |
 
-## Чем отличаемся от жанра
-- Одновременные ходы, короткая партия.
-- _TODO: 1–2 своих механики-«крючка»._
+## How we differ from the genre
+- Simultaneous turns, short matches.
+- _TODO: 1–2 signature mechanics ("hooks")._
 
-## Условия победы
-_TODO: 2 штуки для MVP (например, доминирование + «научная/проектная»)._
+## Victory conditions
+_TODO: 2 for MVP (e.g. domination + a science/project victory)._
 
-## Анти-цели (что точно не делаем)
-- Кампания, сюжетные миссии.
-- Сложная дипломатия с ИИ в MVP.
-- Сотни юнитов и техов.
+## Anti-goals (definitely not doing)
+- Campaign, story missions.
+- Complex AI diplomacy in MVP.
+- Hundreds of units and techs.

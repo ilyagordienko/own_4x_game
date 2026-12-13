@@ -1,21 +1,21 @@
-# Арт и звук
+# Art and audio
 
-> **Владелец:** art · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** art · **Status:** template · **Updated:** 2026-12-13
 
-Все сторонние файлы — в реестр [ASSETS.md](ASSETS.md).
+Every third-party file goes in the registry: [ASSETS.md](ASSETS.md).
 
-## Визуальный стиль
-- 2D или 3D? _TODO_ (2D гексы быстрее; 3D — Kenney/Quaternius low-poly CC0 хорошо сочетаются между собой).
-- Камера: сверху / изометрия.
-- Палитра: _TODO_; цвета 6 игроков — различимы, проверены на дальтонизм.
-- Единый стиль важнее качества отдельных ассетов: лучше один кит целиком, чем десять разных.
+## Visual style
+- 2D or 3D? _TODO_ (2D hexes are faster and lighter on 2015 laptops; 3D — Kenney/Quaternius low-poly CC0 kits match each other well).
+- Camera: top-down / isometric.
+- Palette: _TODO_; the 6 player colors distinguishable, checked for color blindness.
+- Consistent style beats individual asset quality: one whole kit is better than ten different ones.
 
-## Иконки
-- game-icons.net (CC-BY) — единый стиль, перекрашиваем под палитру.
+## Icons
+- game-icons.net (CC-BY) — consistent style, recolored to our palette.
 
-## Звук
-- UI-звуки, звуки боя/событий, эмбиент.
-- Музыка: 2–4 трека, CC0/CC-BY.
+## Audio
+- UI sounds, combat/event sounds, ambience.
+- Music: 2–4 tracks, CC0/CC-BY.
 
-## Референсы настроения
-_TODO: ссылки на картинки (только для вдохновения, не для копирования)._
+## Mood references
+_TODO: image links (inspiration only, not for copying)._

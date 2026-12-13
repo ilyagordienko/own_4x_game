@@ -1,22 +1,22 @@
-# ИИ
+# AI
 
-> **Владелец:** ai · **Статус:** шаблон · **Обновлено:** 2026-12-13
+> **Owner:** ai · **Status:** template · **Updated:** 2026-12-13
 
-Приоритет низкий: играют люди. **В MVP ИИ — только для тестов** (рандом-боты для детерминизма и нагрузки), D-008. Заполнение слотов и замена AFK — позже.
+Low priority: humans play. **In MVP, AI is for tests only** (random bots for determinism and load), D-008. Filling slots and replacing AFK players — later.
 
-## Принципы
-- ИИ — такой же игрок: читает `GameState` (с учётом своего тумана войны), выдаёт `Vec<Command>`.
-- Детерминированный: свой RNG-поток от сида партии и id игрока.
-- Считается параллельно (`rayon`) для всех ботов, пока люди думают над ходом.
-- Бюджет времени: _TODO_ мс на бота на ход.
+## Principles
+- AI is just a player: reads `GameState` (respecting its fog of war), emits `Vec<Command>`.
+- Deterministic: its own RNG stream from the match seed and player id.
+- Computed in parallel (`rayon`) for all bots while humans think (REQ-PERF-02).
+- Time budget: _TODO_ ms per bot per turn.
 
-## Уровни
-1. Рандом-бот (для фаззинга и тестов детерминизма).
-2. Скриптовый (приоритеты: расширение → оборона → атака).
-3. Utility AI / оценка позиций — позже.
+## Levels
+1. Random bot (fuzzing and determinism tests).
+2. Scripted (priorities: expand → defend → attack).
+3. Utility AI / position evaluation — later.
 
-## Поиск пути
-- A* по гексам (`hexx`), кэш путей, позже — иерархический.
+## Pathfinding
+- A* on hexes (`hexx`, integer parts only in `core` — DEPENDENCIES.md §3.2), path cache, hierarchical later.
 
-## Метрики
-- Время хода бота (Tracy-зоны), винрейт ботов друг против друга.
+## Metrics
+- Bot turn time (Tracy zones), bot-vs-bot win rates.

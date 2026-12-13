@@ -1,42 +1,41 @@
-# Хендофф: product/общий — заведение проекта и документации
+# Handoff: product/shared — project and docs setup
 
-- **Дата:** 2026-12-13
-- **Кто:** чат «own_4x_game: перенос идеи и анализ стека»
-- **Поток:** product (+ общие файлы процесса)
-- **Связано:** D-001…D-004, REQ-* v0.1
+- **Date:** 2026-12-13
+- **Who:** chat "own_4x_game: idea move and stack analysis"
+- **Stream:** product (+ shared process files)
+- **Related:** D-001…D-004, REQ-* v0.1
 
-## Цель сессии
-Вынести идею своей 4X из `C:\dev\civ5_netcode` в отдельный проект, выбрать стек с опорой на метрики, завести документацию под параллельную работу нескольких чатов и пользователя.
+## Session goal
+Move the own-4X idea out of `civ5_netcode` into its own project, pick a stack based on metrics, set up docs for parallel work by several chats and the user.
 
-## Сделано
-- Раздел «Путь B» перенесён из `civ5_netcode/NOTES.md` → [BACKGROUND.md](../../01_product/BACKGROUND.md) и тематические доки; в `civ5_netcode/NOTES.md` осталась ссылка на `own_4x_game/README.md`.
-- Анализ стека с метриками GitHub и crates.io (снято 2026-12-13) и веб-источниками → [STACK_ANALYSIS.md](../../03_tech/STACK_ANALYSIS.md).
-- Требования v0.1 (неткод, быстродействие, слабое железо, плохой интернет) → [REQUIREMENTS.md](../../01_product/REQUIREMENTS.md).
-- Структура `docs/00…05`, процесс ([WORKFLOW.md](../WORKFLOW.md), [WORKSTREAMS.md](../WORKSTREAMS.md), [шаблон хендоффа](../HANDOFF_TEMPLATE.md)), `CLAUDE.md` в корне.
-- Шаблоны: CONCEPT, GAME_DESIGN, BALANCE, UI_UX, LORE, AI, TESTING, BUILD_RELEASE, ART_AUDIO, PLAYTESTS, GLOSSARY. Черновики: ARCHITECTURE, NETCODE, ROADMAP. Реестр [ASSETS.md](../../04_art/ASSETS.md).
+## Done
+- "Path B" moved from `civ5_netcode/NOTES.md` → [BACKGROUND.md](../../01_product/BACKGROUND.md) and topic docs; `civ5_netcode/NOTES.md` keeps a pointer to `own_4x_game/README.md`.
+- Stack analysis with GitHub/crates.io metrics (taken 2026-12-13) and web sources → [STACK_ANALYSIS.md](../../03_tech/STACK_ANALYSIS.md).
+- Requirements v0.1 (netcode, performance, weak hardware, bad internet) → [REQUIREMENTS.md](../../01_product/REQUIREMENTS.md).
+- `docs/00…05` structure, process ([WORKFLOW.md](../WORKFLOW.md), [WORKSTREAMS.md](../WORKSTREAMS.md), [handoff template](../HANDOFF_TEMPLATE.md)), root `CLAUDE.md`.
+- Templates: CONCEPT, GAME_DESIGN, BALANCE, UI_UX, LORE, AI, TESTING, BUILD_RELEASE, ART_AUDIO, PLAYTESTS, GLOSSARY. Drafts: ARCHITECTURE, NETCODE, ROADMAP. Registry [ASSETS.md](../../04_art/ASSETS.md).
 
-## Не сделано / в процессе
-- Концепт игры пуст.
-- Кода и git-репозитория нет.
+## Not done / in progress
+- Game concept empty. No code, no git repo.
 
-## Как проверить
-Открыть [docs/README.md](../../README.md): все ссылки ведут на существующие файлы.
+## How to verify
+Open [docs/README.md](../../README.md): all links resolve.
 
-## Решения
-- Предложены в DECISIONS.md: D-001…D-004 (своя игра; Rust; Bevy + bevy_egui с планом B на Godot/gdext; postcard вместо bincode). Статус пользователем не подтверждён.
-- Мелкие: нумерованные папки категорий; ID требований `REQ-<ОБЛАСТЬ>-NN`.
+## Decisions
+- Proposed in DECISIONS.md: D-001…D-004 (own game; Rust; Bevy + bevy_egui with Godot/gdext plan B; postcard instead of bincode). Not yet confirmed by the user.
+- Minor: numbered category folders; requirement IDs `REQ-<AREA>-NN`.
 
-## Ломающие изменения
-- `NOTES.md` в корне удалён; вход теперь `README.md`.
+## Breaking changes
+- Root `NOTES.md` removed; entry point is `README.md`.
 
-## Запросы к другим потокам
-- → perf: выбрать эталонный слабый ПК/ВМ под REQ-HW; проверить, какие графические API (через wgpu/Bevy) доступны на встроенной графике уровня REQ-HW-02.
+## Requests to other streams
+- → perf: pick a reference weak PC for REQ-HW; check which graphics APIs (via wgpu/Bevy) work on REQ-HW-02-level integrated graphics.
 - → infra: `git init`, `.gitignore`, `rust-toolchain.toml`.
 
-## Риски и грабли
-- **bincode не использовать** — заброшен (архив на GitHub, 3.0.0 намеренно не компилируется).
-- Bevy ломает API примерно 4 раза в год — версию фиксировать.
-- Числа в REQUIREMENTS — стартовые цели, не измерения.
+## Risks and gotchas
+- **Don't use bincode** — unmaintained (archived, 3.0.0 deliberately fails to compile).
+- Bevy breaks its API ~4 times a year — pin the version.
+- REQUIREMENTS numbers are starting targets, not measurements.
 
-## Следующий шаг
-Сессия product/design: заполнить [CONCEPT.md](../../01_product/CONCEPT.md) (сеттинг, 2 условия победы, длительность партии), затем порядок резолва хода в GAME_DESIGN.md. Параллельно можно стартовать core (M1) — каркасу не нужен концепт.
+## Next step
+product/design session: fill [CONCEPT.md](../../01_product/CONCEPT.md) (setting, 2 victory conditions, match length), then turn resolution order in GAME_DESIGN.md. core (M1) can start in parallel — the skeleton doesn't need the concept.

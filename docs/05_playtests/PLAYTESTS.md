@@ -1,14 +1,14 @@
-# Плейтесты
+# Playtests
 
-> **Владелец:** playtest · **Статус:** пусто · **Обновлено:** 2026-12-13
+> **Owner:** playtest · **Status:** empty · **Updated:** 2026-12-13
 
-## Шаблон
-### ПТ-NN · ГГГГ-ММ-ДД · версия X.Y.Z
-- **Игроки:** N, кто
-- **Настройки:** карта, фракции, длительность
-- **Результат:** кто победил, на каком ходу
-- **Технические проблемы:** десинки (с дампами), вылеты, тормоза (ходы, мс)
-- **Что понравилось:**
-- **Что бесило:**
-- **Идеи:**
-- **Действия:** → задачи / BALANCE.md / GAME_DESIGN.md
+## Template
+### PT-NN · YYYY-MM-DD · version X.Y.Z
+- **Players:** N, who
+- **Settings:** map, factions, length
+- **Result:** who won, on which turn
+- **Technical issues:** desyncs (with dumps), crashes, slowdowns (turn times, ms), laptop heat/battery
+- **Liked:**
+- **Annoying:**
+- **Ideas:**
+- **Actions:** → tasks / BALANCE.md / GAME_DESIGN.md
