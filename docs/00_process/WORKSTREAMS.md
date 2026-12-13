@@ -5,7 +5,7 @@
 
 | Stream | Zone (docs / code) | Owner now | Status | Latest handoff |
 |---|---|---|---|---|
-| `product` — concept, requirements, roadmap | `docs/01_product/*` | — | requirements v0.2 accepted; concept empty | [2026-12-13_stack_decisions_repo](handoffs/2026-12-13_stack_decisions_repo.md) |
+| `product` — concept, requirements, roadmap | `docs/01_product/*` | — | requirements v0.2 accepted; docs English (D-011); concept empty — decisions listed in handoff | [2026-12-13_docs_english_slim_startup](handoffs/2026-12-13_docs_english_slim_startup.md) |
 | `design` — mechanics, balance | `docs/02_design/GAME_DESIGN.md`, `BALANCE.md`, `LORE.md`; later `data/` | — | templates | — |
 | `core` — simulation | `docs/03_tech/ARCHITECTURE.md`, `SERIALIZATION.md` (state format); `crates/core`, `crates/data` | — | not started | — |
 | `net` — netcode, server | `docs/03_tech/NETCODE.md`, `SERIALIZATION.md` (protocol); `crates/net`, `crates/server` | — | design sketch | — |
